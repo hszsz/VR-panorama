@@ -1,0 +1,1500 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VR 视频上传系统</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Noto Sans SC', 'Orbitron', sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+            background: #0a0a0a;
+        }
+
+        /* 动态彩虹渐变背景 - 慢速 */
+        .rainbow-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background: linear-gradient(
+                135deg,
+                #ff0000 0%,
+                #ff7f00 14%,
+                #ffff00 28%,
+                #00ff00 42%,
+                #0000ff 56%,
+                #4b0082 70%,
+                #9400d3 84%,
+                #ff0000 100%
+            );
+            background-size: 400% 400%;
+            animation: rainbowShift 25s ease infinite;
+            opacity: 0.85;
+        }
+
+        .rainbow-bg::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at center, transparent 0%, rgba(0,0,0,0.3) 100%);
+        }
+
+        @keyframes rainbowShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* VR 粒子效果 */
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: rgba(255,255,255,0.6);
+            border-radius: 50%;
+            animation: float 15s infinite;
+            box-shadow: 0 0 10px rgba(255,255,255,0.5);
+        }
+
+        @keyframes float {
+            0%, 100% { 
+                transform: translateY(100vh) rotate(0deg); 
+                opacity: 0; 
+            }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { 
+                transform: translateY(-100vh) rotate(720deg); 
+                opacity: 0; 
+            }
+        }
+
+        /* 主容器 - 3D透视效果 */
+        .vr-container {
+            position: relative;
+            z-index: 1;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+            perspective: 1200px;
+        }
+
+        /* VR 标题 */
+        .vr-header {
+            text-align: center;
+            margin-bottom: 40px;
+            animation: fadeInDown 1s ease;
+        }
+
+        .vr-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3.5rem;
+            font-weight: 900;
+            color: #fff;
+            text-shadow: 
+                0 0 20px rgba(255,255,255,0.5),
+                0 0 40px rgba(255,255,255,0.3),
+                0 0 60px rgba(255,255,255,0.2);
+            letter-spacing: 8px;
+            margin-bottom: 10px;
+        }
+
+        .vr-subtitle {
+            font-size: 1.1rem;
+            color: rgba(255,255,255,0.85);
+            letter-spacing: 4px;
+            text-transform: uppercase;
+        }
+
+        /* 白色上传窗口 - 玻璃态效果 */
+        .upload-window {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 40px;
+            width: 100%;
+            max-width: 700px;
+            box-shadow: 
+                0 25px 80px rgba(0,0,0,0.25),
+                0 0 0 1px rgba(255,255,255,0.3),
+                inset 0 1px 0 rgba(255,255,255,0.6);
+            animation: fadeInUp 1s ease 0.3s both;
+            transform-style: preserve-3d;
+            transition: transform 0.3s ease;
+        }
+
+        .upload-window:hover {
+            transform: translateY(-5px) rotateX(2deg);
+        }
+
+        /* 步骤指示器 */
+        .steps-indicator {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 35px;
+            gap: 0;
+        }
+
+        .step {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .step-number {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1rem;
+            transition: all 0.4s ease;
+            border: 2px solid #e0e0e0;
+            color: #999;
+            background: #f5f5f5;
+        }
+
+        .step-number.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            border-color: transparent;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .step-number.completed {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: #fff;
+            border-color: transparent;
+        }
+
+        .step-label {
+            font-size: 0.85rem;
+            color: #999;
+            font-weight: 500;
+            transition: color 0.3s ease;
+        }
+
+        .step-label.active {
+            color: #667eea;
+            font-weight: 700;
+        }
+
+        .step-connector {
+            width: 40px;
+            height: 2px;
+            background: #e0e0e0;
+            margin: 0 8px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .step-connector::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            transition: left 0.5s ease;
+        }
+
+        .step-connector.completed::after {
+            left: 0;
+        }
+
+        /* 内容区域 */
+        .content-area {
+            min-height: 300px;
+        }
+
+        .step-content {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .step-content.active {
+            display: block;
+        }
+
+        /* 文件夹命名 */
+        .folder-section {
+            text-align: center;
+        }
+
+        .folder-icon {
+            width: 100px;
+            height: 100px;
+            margin: 0 auto 25px;
+            position: relative;
+        }
+
+        .folder-icon svg {
+            width: 100%;
+            height: 100%;
+            filter: drop-shadow(0 10px 30px rgba(102, 126, 234, 0.3));
+        }
+
+        .folder-section h2 {
+            font-size: 1.5rem;
+            color: #333;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .folder-section p {
+            color: #888;
+            margin-bottom: 30px;
+            font-size: 0.95rem;
+        }
+
+        .input-group {
+            position: relative;
+            margin-bottom: 30px;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 16px 20px;
+            border: 2px solid #e8e8e8;
+            border-radius: 16px;
+            font-size: 1.1rem;
+            font-family: inherit;
+            transition: all 0.3s ease;
+            background: #fafafa;
+            outline: none;
+        }
+
+        .input-group input:focus {
+            border-color: #667eea;
+            background: #fff;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+        }
+
+        .input-group label {
+            position: absolute;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #aaa;
+            font-size: 1rem;
+            pointer-events: none;
+            transition: all 0.3s ease;
+            background: transparent;
+            padding: 0 5px;
+        }
+
+        .input-group input:focus + label,
+        .input-group input:not(:placeholder-shown) + label {
+            top: -10px;
+            font-size: 0.8rem;
+            color: #667eea;
+            background: #fff;
+        }
+
+        /* 上传区域 */
+        .upload-zone {
+            border: 3px dashed #d0d0d0;
+            border-radius: 20px;
+            padding: 50px 30px;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            background: #fafafa;
+        }
+
+        .upload-zone::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(102,126,234,0.05) 0%, rgba(118,75,162,0.05) 100%);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .upload-zone:hover {
+            border-color: #667eea;
+            transform: scale(1.01);
+        }
+
+        .upload-zone:hover::before {
+            opacity: 1;
+        }
+
+        .upload-zone.dragover {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.05);
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .upload-icon svg {
+            width: 100%;
+            height: 100%;
+            stroke: #667eea;
+            stroke-width: 1.5;
+            fill: none;
+        }
+
+        .upload-zone h3 {
+            font-size: 1.3rem;
+            color: #333;
+            margin-bottom: 10px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .upload-zone p {
+            color: #999;
+            font-size: 0.9rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        .upload-zone .folder-name-display {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-top: 15px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* 视频预览区域 */
+        .video-preview-area {
+            margin-top: 25px;
+            display: none;
+        }
+
+        .video-preview-area.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .video-preview-card {
+            background: #f8f9fa;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            position: relative;
+        }
+
+        .video-preview-card video {
+            width: 100%;
+            max-height: 320px;
+            object-fit: cover;
+            display: block;
+            border-radius: 16px 16px 0 0;
+        }
+
+        .video-info {
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .video-meta {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .video-meta .filename {
+            font-size: 0.95rem;
+            color: #333;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-bottom: 4px;
+        }
+
+        .video-meta .filesize {
+            font-size: 0.8rem;
+            color: #888;
+        }
+
+        .video-remove-btn {
+            width: 36px;
+            height: 36px;
+            border: none;
+            border-radius: 50%;
+            background: #ff4757;
+            color: #fff;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+            margin-left: 12px;
+            box-shadow: 0 2px 10px rgba(255, 71, 87, 0.3);
+        }
+
+        .video-remove-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 4px 15px rgba(255, 71, 87, 0.4);
+        }
+
+        /* 按钮样式 */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 14px 36px;
+            border: none;
+            border-radius: 14px;
+            font-size: 1rem;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 35px rgba(102, 126, 234, 0.5);
+        }
+
+        .btn-primary:active {
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #666;
+            margin-right: 12px;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: #fff;
+            box-shadow: 0 8px 25px rgba(17, 153, 142, 0.4);
+        }
+
+        .btn-success:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 35px rgba(17, 153, 142, 0.5);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ff4757 0%, #ff6b81 100%);
+            color: #fff;
+            box-shadow: 0 8px 25px rgba(255, 71, 87, 0.4);
+        }
+
+        .btn-danger:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 35px rgba(255, 71, 87, 0.5);
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #ffa502 0%, #ffbe76 100%);
+            color: #fff;
+            box-shadow: 0 8px 25px rgba(255, 165, 2, 0.4);
+        }
+
+        .btn-warning:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 35px rgba(255, 165, 2, 0.5);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .btn-group {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 30px;
+        }
+
+        /* 进度条 */
+        .progress-container {
+            margin-top: 30px;
+            display: none;
+        }
+
+        .progress-container.active {
+            display: block;
+        }
+
+        .progress-bar {
+            height: 10px;
+            background: #f0f0f0;
+            border-radius: 5px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 50%, #667eea 100%);
+            background-size: 200% 100%;
+            border-radius: 5px;
+            transition: width 0.5s ease;
+            animation: shimmer 2s infinite;
+            width: 0%;
+        }
+
+        @keyframes shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        .progress-info {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+            font-size: 0.85rem;
+            color: #888;
+        }
+
+        /* 成功状态 */
+        .success-state {
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        .success-icon {
+            width: 100px;
+            height: 100px;
+            margin: 0 auto 25px;
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 10px 40px rgba(17, 153, 142, 0.4);
+            animation: scaleIn 0.5s ease;
+        }
+
+        .success-icon svg {
+            width: 50px;
+            height: 50px;
+            stroke: #fff;
+            stroke-width: 3;
+            fill: none;
+        }
+
+        .success-state h2 {
+            font-size: 1.8rem;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .success-state p {
+            color: #888;
+            margin-bottom: 30px;
+        }
+
+        .success-details {
+            background: #f8f9fa;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 25px;
+            text-align: left;
+        }
+
+        .success-details .detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .success-details .detail-row:last-child {
+            border-bottom: none;
+        }
+
+        .success-details .detail-label {
+            color: #888;
+            font-size: 0.9rem;
+        }
+
+        .success-details .detail-value {
+            color: #333;
+            font-weight: 600;
+            font-size: 0.9rem;
+            max-width: 60%;
+            text-align: right;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* 隐藏文件输入 */
+        input[type="file"] {
+            display: none;
+        }
+
+        /* 动画 */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(40px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-40px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes scaleIn {
+            from { opacity: 0; transform: scale(0.8); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* 响应式 */
+        @media (max-width: 640px) {
+            .vr-title {
+                font-size: 2rem;
+                letter-spacing: 4px;
+            }
+            .upload-window {
+                padding: 25px;
+            }
+            .step-label {
+                display: none;
+            }
+            .video-preview-card video {
+                max-height: 200px;
+            }
+        }
+
+        /* VR 扫描线效果 */
+        .scan-line {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.5), transparent);
+            animation: scan 8s linear infinite;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        @keyframes scan {
+            0% { transform: translateY(-100vh); }
+            100% { transform: translateY(100vh); }
+        }
+    </style>
+</head>
+<body>
+    <!-- 动态彩虹背景 -->
+    <div class="rainbow-bg"></div>
+
+    <!-- VR 粒子效果 -->
+    <div class="particles" id="particles"></div>
+
+    <!-- 扫描线效果 -->
+    <div class="scan-line"></div>
+
+    <!-- 主容器 -->
+    <div class="vr-container">
+        <!-- VR 标题 -->
+        <div class="vr-header">
+            <h1 class="vr-title">VR VIDEO</h1>
+            <p class="vr-subtitle">沉浸式视频上传系统</p>
+        </div>
+
+        <!-- 白色上传窗口 -->
+        <div class="upload-window">
+            <!-- 步骤指示器 -->
+            <div class="steps-indicator">
+                <div class="step">
+                    <div class="step-number active" id="step1-num">1</div>
+                    <span class="step-label active" id="step1-label">命名文件夹</span>
+                </div>
+                <div class="step-connector" id="conn1"></div>
+                <div class="step">
+                    <div class="step-number" id="step2-num">2</div>
+                    <span class="step-label" id="step2-label">选择视频</span>
+                </div>
+                <div class="step-connector" id="conn2"></div>
+                <div class="step">
+                    <div class="step-number" id="step3-num">3</div>
+                    <span class="step-label" id="step3-label">完成上传</span>
+                </div>
+            </div>
+
+            <!-- 内容区域 -->
+            <div class="content-area">
+                <!-- 步骤1: 命名文件夹 -->
+                <div class="step-content active" id="step1">
+                    <div class="folder-section">
+                        <div class="folder-icon">
+                            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M22 19V8.35C22 7.8 21.55 7.35 21 7.35H12L10.5 5.35H3C2.45 5.35 2 5.8 2 6.35V19C2 19.55 2.45 20 3 20H21C21.55 20 22 19.55 22 19Z" fill="url(#folderGrad)" stroke="none"/>
+                                <defs>
+                                    <linearGradient id="folderGrad" x1="2" y1="5.35" x2="22" y2="20" gradientUnits="userSpaceOnUse">
+                                        <stop offset="0%" stop-color="#667eea"/>
+                                        <stop offset="100%" stop-color="#764ba2"/>
+                                    </linearGradient>
+                                </defs>
+                            </svg>
+                        </div>
+                        <h2>创建上传文件夹</h2>
+                        <p>为您的视频文件命名一个文件夹，方便后续管理</p>
+                        <div class="input-group">
+                            <input type="text" id="folderName" placeholder=" " autocomplete="off">
+                            <label for="folderName">输入文件夹名称</label>
+                        </div>
+                        <button class="btn btn-primary" onclick="goToStep2()" id="btn-step1">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M5 12h14M12 5l7 7-7 7"/>
+                            </svg>
+                            下一步
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 步骤2: 选择视频 -->
+                <div class="step-content" id="step2">
+                    <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+                        <div class="upload-icon">
+                            <svg viewBox="0 0 24 24">
+                                <polygon points="23 7 16 12 23 17 23 7"/>
+                                <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+                            </svg>
+                        </div>
+                        <h3>点击或拖拽上传视频</h3>
+                        <p>支持所有视频格式，仅支持单个视频</p>
+                        <div class="folder-name-display" id="folderDisplay">文件夹: 未命名</div>
+                    </div>
+                    <input type="file" id="fileInput" accept="video/*" onchange="handleFile(this.files)" style="position:absolute;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;">
+
+                    <!-- 视频预览 -->
+                    <div class="video-preview-area" id="videoPreviewArea">
+                        <div class="video-preview-card">
+                            <video id="videoPreview" controls playsinline></video>
+                            <div class="video-info">
+                                <div class="video-meta">
+                                    <div class="filename" id="videoFilename">-</div>
+                                    <div class="filesize" id="videoFilesize">-</div>
+                                </div>
+                                <button class="video-remove-btn" onclick="removeVideo()" title="移除">×</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="btn-group">
+                        <button class="btn btn-secondary" onclick="goToStep1()">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M19 12H5M12 19l-7-7 7-7"/>
+                            </svg>
+                            上一步
+                        </button>
+                        <button class="btn btn-success" onclick="startUpload()" id="btn-upload" disabled>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                <polyline points="17 8 12 3 7 8"/>
+                                <line x1="12" y1="3" x2="12" y2="15"/>
+                            </svg>
+                            开始上传
+                        </button>
+                    </div>
+
+                    <div class="progress-container" id="progressContainer">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progressFill"></div>
+                        </div>
+                        <div class="progress-info">
+                            <span id="progressText">准备上传...</span>
+                            <span id="progressPercent">0%</span>
+                        </div>
+                        <div id="progressETA" style="text-align:center;margin-top:8px;font-size:0.85rem;color:#999;"></div>
+                        <div class="btn-group" style="justify-content:center;margin-top:15px;display:none;" id="uploadControls">
+                            <button class="btn btn-warning" id="btn-pause" onclick="pauseUpload()" style="padding:10px 20px;font-size:0.9rem;">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <rect x="6" y="4" width="4" height="16"/>
+                                    <rect x="14" y="4" width="4" height="16"/>
+                                </svg>
+                                暂停
+                            </button>
+                            <button class="btn btn-danger" id="btn-cancel" onclick="cancelUpload()" style="padding:10px 20px;font-size:0.9rem;margin-left:12px;">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <line x1="18" y1="6" x2="6" y2="18"/>
+                                    <line x1="6" y1="6" x2="18" y2="18"/>
+                                </svg>
+                                取消
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 步骤3: 完成 -->
+                <div class="step-content" id="step3">
+                    <div class="success-state">
+                        <div class="success-icon">
+                            <svg viewBox="0 0 24 24">
+                                <polyline points="20 6 9 17 4 12"/>
+                            </svg>
+                        </div>
+                        <h2>上传成功!</h2>
+                        <p>您的视频已成功上传到指定文件夹</p>
+
+                        <div id="thumbnailPreview" style="margin:20px auto;max-width:300px;border-radius:12px;overflow:hidden;box-shadow:0 8px 25px rgba(0,0,0,0.15);display:none;">
+                            <img id="thumbnailImg" style="width:100%;display:block;" alt="视频缩略图">
+                        </div>
+
+                        <div class="success-details">
+                            <div class="detail-row">
+                                <span class="detail-label">文件夹名称</span>
+                                <span class="detail-value" id="detailFolder">-</span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">视频文件名</span>
+                                <span class="detail-value" id="detailFilename">-</span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">文件大小</span>
+                                <span class="detail-value" id="detailSize">-</span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">视频时长</span>
+                                <span class="detail-value" id="detailDuration">-</span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">上传时间</span>
+                                <span class="detail-value" id="detailTime">-</span>
+                            </div>
+                        </div>
+
+                        <div class="btn-group">
+                            <button class="btn btn-secondary" onclick="viewFiles()">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+                                    <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+                                </svg>
+                                查看文件
+                            </button>
+                            <button class="btn btn-primary" onclick="resetAll()">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polyline points="1 4 1 10 7 10"/>
+                                    <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+                                </svg>
+                                继续上传
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let currentFolder = '';
+        let currentUsername = '';
+        let selectedFile = null;
+        let videoDuration = 0;
+        let videoThumbnail = null;
+        let isUploading = false;
+        let isPaused = false;
+        let isCancelled = false;
+        let folderCreated = false;
+        let currentXhr = null;
+        let uuidFilename = null;
+        let uploadedChunks = 0;
+        let totalChunks = 0;
+        let uploadStartTime = 0;
+        let uploadedVideoUrl = null;
+        let uploadedVideoSize = 0;
+
+        const CHUNK_SIZE = 5 * 1024 * 1024; // 5MB，与后端一致
+        const MAX_RETRIES = 3;
+
+        // 检查登录状态
+        async function checkLoginStatus() {
+            try {
+                const response = await fetch('/api/auth/status');
+                const data = await response.json();
+                if (data.code === 200 && data.data === true) {
+                    currentUsername = data.username || '';
+                    if (!currentUsername) {
+                        alert('无法获取用户信息，请重新登录');
+                        window.location.href = '/Login';
+                        return false;
+                    }
+                    return true;
+                } else {
+                    alert('请先登录');
+                    window.location.href = '/Login';
+                    return false;
+                }
+            } catch (e) {
+                console.error('检查登录状态失败:', e);
+                alert('检查登录状态失败，请重新登录');
+                window.location.href = '/Login';
+                return false;
+            }
+        }
+
+        // 生成粒子
+        function createParticles() {
+            const container = document.getElementById('particles');
+            for (let i = 0; i < 50; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 15 + 's';
+                particle.style.animationDuration = (10 + Math.random() * 10) + 's';
+                particle.style.width = (2 + Math.random() * 4) + 'px';
+                particle.style.height = particle.style.width;
+                container.appendChild(particle);
+            }
+        }
+        createParticles();
+
+        // 页面加载时检查登录
+        (async function init() {
+            await checkLoginStatus();
+        })();
+
+        // 步骤切换
+        function showStep(stepNum) {
+            document.querySelectorAll('.step-content').forEach(el => el.classList.remove('active'));
+            document.getElementById('step' + stepNum).classList.add('active');
+
+            for (let i = 1; i <= 3; i++) {
+                const num = document.getElementById('step' + i + '-num');
+                const label = document.getElementById('step' + i + '-label');
+                const conn = document.getElementById('conn' + i);
+
+                if (i < stepNum) {
+                    num.classList.add('completed');
+                    num.classList.remove('active');
+                    num.innerHTML = '✓';
+                    label.classList.remove('active');
+                    if (conn) conn.classList.add('completed');
+                } else if (i === stepNum) {
+                    num.classList.add('active');
+                    num.classList.remove('completed');
+                    num.innerHTML = i;
+                    label.classList.add('active');
+                    if (conn) conn.classList.remove('completed');
+                } else {
+                    num.classList.remove('active', 'completed');
+                    num.innerHTML = i;
+                    label.classList.remove('active');
+                    if (conn) conn.classList.remove('completed');
+                }
+            }
+        }
+
+        // 验证文件夹名称
+        function validateFolderName(name) {
+            if (!name || name.trim() === '') return { valid: false, message: '文件夹名称不能为空' };
+            name = name.trim();
+            if (name.length < 3) return { valid: false, message: '文件夹名称至少需要3个字符' };
+            if (name.length > 50) return { valid: false, message: '文件夹名称不能超过50个字符' };
+            if (name.includes('..') || name.includes('/') || name.includes('\\')) {
+                return { valid: false, message: '文件夹名称包含非法字符' };
+            }
+            return { valid: true, message: '' };
+        }
+
+        // 前往步骤2 - 先创建文件夹
+        async function goToStep2() {
+            const folderNameInput = document.getElementById('folderName');
+            const folderName = folderNameInput.value.trim();
+
+            const validation = validateFolderName(folderName);
+            if (!validation.valid) {
+                folderNameInput.focus();
+                folderNameInput.style.borderColor = '#ff4757';
+                alert(validation.message);
+                setTimeout(() => { folderNameInput.style.borderColor = ''; }, 2000);
+                return;
+            }
+
+            const btn = document.getElementById('btn-step1');
+            btn.disabled = true;
+            btn.innerHTML = '<span>创建中...</span>';
+
+            try {
+                // 检查文件夹名称是否已存在
+                const checkResponse = await fetch(`/api/upload/check-folder-exists?mediaType=VIDEO&folderName=${encodeURIComponent(folderName)}`);
+                const checkData = await checkResponse.json();
+
+                if (checkData.success && checkData.exists) {
+                    alert('该文件夹名称已存在，请使用其他名称');
+                    btn.disabled = false;
+                    btn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>下一步';
+                    return;
+                }
+
+                // 创建文件夹
+                const formData = new FormData();
+                formData.append('mediaType', 'VIDEO');
+                formData.append('folderName', folderName);
+
+                const createResponse = await fetch('/api/upload/create-folder', {
+                    method: 'POST',
+                    body: formData
+                });
+                const createData = await createResponse.json();
+
+                if (createData.success) {
+                    currentFolder = createData.data.folderName || folderName;
+                    folderCreated = true;
+                    document.getElementById('folderDisplay').textContent = '文件夹: ' + currentFolder;
+                    showStep(2);
+                } else {
+                    alert('创建文件夹失败: ' + (createData.message || '未知错误'));
+                }
+            } catch (e) {
+                console.error('创建文件夹失败:', e);
+                alert('创建文件夹失败: ' + e.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>下一步';
+            }
+        }
+
+        function goToStep1() {
+            showStep(1);
+        }
+
+        // 处理文件选择
+        function handleFile(files) {
+            if (files.length === 0) return;
+
+            selectedFile = files[0];
+
+            showVideoPreview();
+            document.getElementById('btn-upload').disabled = false;
+        }
+
+        // 显示视频预览
+        function showVideoPreview() {
+            const video = document.getElementById('videoPreview');
+            const url = URL.createObjectURL(selectedFile);
+            video.src = url;
+
+            video.onloadedmetadata = function() {
+                videoDuration = video.duration;
+                // 生成缩略图
+                generateThumbnail(video);
+            };
+
+            document.getElementById('videoFilename').textContent = selectedFile.name;
+            document.getElementById('videoFilesize').textContent = formatSize(selectedFile.size);
+            document.getElementById('videoPreviewArea').classList.add('active');
+        }
+
+        // 生成视频缩略图
+        function generateThumbnail(video) {
+            try {
+                const canvas = document.createElement('canvas');
+                canvas.width = 320;
+                canvas.height = 180;
+                const ctx = canvas.getContext('2d');
+
+                video.currentTime = Math.min(1, videoDuration / 2 || 1);
+                video.onseeked = function() {
+                    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                    videoThumbnail = canvas.toDataURL('image/jpeg', 0.7);
+                };
+            } catch (e) {
+                console.warn('生成缩略图失败:', e);
+            }
+        }
+
+        // 移除视频
+        function removeVideo() {
+            selectedFile = null;
+            videoDuration = 0;
+            videoThumbnail = null;
+
+            const video = document.getElementById('videoPreview');
+            video.src = '';
+            video.load();
+
+            document.getElementById('videoPreviewArea').classList.remove('active');
+            document.getElementById('btn-upload').disabled = true;
+            document.getElementById('fileInput').value = '';
+        }
+
+        // 拖拽上传
+        const uploadZone = document.getElementById('uploadZone');
+
+        uploadZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadZone.classList.add('dragover');
+        });
+
+        uploadZone.addEventListener('dragleave', () => {
+            uploadZone.classList.remove('dragover');
+        });
+
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadZone.classList.remove('dragover');
+            handleFile(e.dataTransfer.files);
+        });
+
+        // 开始上传
+        async function startUpload() {
+            if (!selectedFile) return;
+            if (!folderCreated) {
+                alert('请先创建文件夹');
+                return;
+            }
+
+            isUploading = true;
+            isPaused = false;
+            isCancelled = false;
+            const btn = document.getElementById('btn-upload');
+            btn.disabled = true;
+            btn.innerHTML = '<span>上传中...</span>';
+            document.getElementById('progressContainer').classList.add('active');
+            document.getElementById('uploadControls').style.display = 'flex';
+            document.getElementById('btn-pause').innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>暂停';
+            uploadStartTime = Date.now();
+
+            try {
+                // 计算分片数
+                totalChunks = Math.ceil(selectedFile.size / CHUNK_SIZE);
+
+                // 查询断点续传状态
+                const statusResponse = await fetch(`/api/upload/video-chunk-status?folderName=${encodeURIComponent(currentFolder)}&filename=${encodeURIComponent(selectedFile.name)}&fileSize=${selectedFile.size}`);
+                const statusData = await statusResponse.json();
+
+                if (statusData.success && statusData.data) {
+                    uuidFilename = statusData.data.uuidFilename;
+                    uploadedChunks = statusData.data.uploadedChunks || 0;
+
+                    if (uploadedChunks > 0) {
+                        console.log(`断点续传: 已上传 ${uploadedChunks}/${totalChunks} 分片`);
+                        updateProgressText(`断点续传: 从第 ${uploadedChunks + 1} 个分片继续上传...`);
+                    }
+                }
+
+                // 上传剩余分片
+                await uploadChunks();
+
+                if (!isCancelled) {
+                    showSuccess();
+                }
+            } catch (e) {
+                console.error('上传失败:', e);
+                if (!isCancelled) {
+                    alert('上传失败: ' + e.message);
+                }
+            } finally {
+                isUploading = false;
+                document.getElementById('uploadControls').style.display = 'none';
+                btn.disabled = false;
+                btn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>开始上传';
+            }
+        }
+
+        // 上传分片
+        async function uploadChunks() {
+            for (let i = uploadedChunks; i < totalChunks; i++) {
+                if (isCancelled) throw new Error('上传已取消');
+
+                while (isPaused && !isCancelled) {
+                    await new Promise(resolve => setTimeout(resolve, 200));
+                }
+                if (isCancelled) throw new Error('上传已取消');
+
+                const start = i * CHUNK_SIZE;
+                const end = Math.min(start + CHUNK_SIZE, selectedFile.size);
+                const chunk = selectedFile.slice(start, end);
+
+                let retryCount = 0;
+                let success = false;
+
+                while (retryCount <= MAX_RETRIES && !success && !isCancelled) {
+                    while (isPaused && !isCancelled) {
+                        await new Promise(resolve => setTimeout(resolve, 200));
+                    }
+                    if (isCancelled) break;
+
+                    try {
+                        success = await uploadChunk(chunk, i, totalChunks, selectedFile.size, selectedFile.name, uuidFilename);
+                        if (!success && !isCancelled && isPaused) {
+                            continue;
+                        }
+                    } catch (e) {
+                        retryCount++;
+                        console.error(`分片 ${i + 1} 上传失败 (尝试 ${retryCount}):`, e);
+                        if (retryCount > MAX_RETRIES) {
+                            throw new Error(`分片 ${i + 1} 上传失败，已重试 ${MAX_RETRIES} 次`);
+                        }
+                        await new Promise(resolve => setTimeout(resolve, 1000 * retryCount));
+                    }
+                }
+
+                if (isCancelled) throw new Error('上传已取消');
+
+                uploadedChunks = i + 1;
+                const percent = (uploadedChunks / totalChunks) * 100;
+                updateProgress(percent);
+
+                const elapsed = (Date.now() - uploadStartTime) / 1000;
+                if (elapsed > 0 && uploadedChunks > 0) {
+                    const speed = (uploadedChunks * CHUNK_SIZE) / elapsed;
+                    const remainingChunks = totalChunks - uploadedChunks;
+                    const remainingTime = (remainingChunks * CHUNK_SIZE) / speed;
+                    document.getElementById('progressETA').textContent =
+                        `已上传 ${uploadedChunks}/${totalChunks} 分片，预计剩余 ${formatTime(remainingTime)}`;
+                }
+            }
+        }
+
+        // 上传单个分片
+        function uploadChunk(chunk, chunkIndex, totalChunks, fileSize, filename, uuid) {
+            return new Promise((resolve, reject) => {
+                const formData = new FormData();
+                formData.append('file', chunk);
+                formData.append('folderName', currentFolder);
+                formData.append('filename', filename);
+                formData.append('chunkIndex', chunkIndex);
+                formData.append('totalChunks', totalChunks);
+                formData.append('fileSize', fileSize);
+                if (uuid) formData.append('uuidFilename', uuid);
+
+                currentXhr = new XMLHttpRequest();
+
+                currentXhr.onload = function() {
+                    if (currentXhr.status === 200) {
+                        try {
+                            const response = JSON.parse(currentXhr.responseText);
+                            if (response.success) {
+                                // 如果后端返回了合并完成的数据，更新 uuidFilename
+                                if (response.data && response.data.url) {
+                                    // 上传完成
+                                    uploadedVideoUrl = response.data.url;
+                                    uploadedVideoSize = response.data.size;
+                                }
+                                resolve(true);
+                            } else {
+                                reject(new Error(response.message || '分片上传失败'));
+                            }
+                        } catch (e) {
+                            reject(new Error('解析响应失败'));
+                        }
+                    } else {
+                        reject(new Error('服务器返回错误: ' + currentXhr.status));
+                    }
+                };
+
+                currentXhr.onerror = function() {
+                    reject(new Error('网络错误'));
+                };
+
+                currentXhr.onabort = function() {
+                    resolve(false);
+                };
+
+                currentXhr.open('POST', '/api/upload/video-chunk');
+                currentXhr.send(formData);
+            });
+        }
+
+        // 暂停上传
+        function pauseUpload() {
+            if (!isUploading) return;
+            isPaused = !isPaused;
+            const btn = document.getElementById('btn-pause');
+            if (isPaused) {
+                btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>继续';
+                updateProgressText('上传已暂停');
+                if (currentXhr) currentXhr.abort();
+            } else {
+                btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>暂停';
+                updateProgressText('继续上传中...');
+            }
+        }
+
+        // 取消上传
+        function cancelUpload() {
+            if (!isUploading) return;
+            if (confirm('确定要取消上传吗？已上传的分片将保留，下次可断点续传。')) {
+                isCancelled = true;
+                isPaused = false;
+                if (currentXhr) currentXhr.abort();
+                updateProgressText('上传已取消');
+                updateProgress(0);
+                document.getElementById('progressETA').textContent = '';
+            }
+        }
+
+        // 更新进度
+        function updateProgress(value) {
+            document.getElementById('progressFill').style.width = value + '%';
+            document.getElementById('progressPercent').textContent = Math.round(value) + '%';
+        }
+
+        function updateProgressText(text) {
+            document.getElementById('progressText').textContent = text;
+        }
+
+        // 显示成功
+        function showSuccess() {
+            showStep(3);
+            document.getElementById('detailFolder').textContent = currentFolder;
+            document.getElementById('detailFilename').textContent = selectedFile.name;
+            document.getElementById('detailSize').textContent = formatSize(uploadedVideoSize || selectedFile.size);
+            document.getElementById('detailDuration').textContent = formatDuration(videoDuration);
+            document.getElementById('detailTime').textContent = new Date().toLocaleString('zh-CN');
+
+            // 显示缩略图
+            if (videoThumbnail) {
+                document.getElementById('thumbnailImg').src = videoThumbnail;
+                document.getElementById('thumbnailPreview').style.display = 'block';
+            }
+        }
+
+        // 查看文件 - 跳转到 Check 页面
+        function viewFiles() {
+            window.location.href = '/Check';
+        }
+
+        // 格式化大小
+        function formatSize(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        // 格式化时长
+        function formatDuration(seconds) {
+            if (!seconds || isNaN(seconds)) return '-';
+            const h = Math.floor(seconds / 3600);
+            const m = Math.floor((seconds % 3600) / 60);
+            const s = Math.floor(seconds % 60);
+            if (h > 0) {
+                return `${h}小时 ${m}分 ${s}秒`;
+            } else if (m > 0) {
+                return `${m}分 ${s}秒`;
+            } else {
+                return `${s}秒`;
+            }
+        }
+
+        function formatTime(seconds) {
+            if (!seconds || isNaN(seconds) || seconds < 0) return '--';
+            if (seconds < 60) return Math.ceil(seconds) + '秒';
+            if (seconds < 3600) return Math.ceil(seconds / 60) + '分钟';
+            return (seconds / 3600).toFixed(1) + '小时';
+        }
+
+        // 重置
+        function resetAll() {
+            currentFolder = '';
+            selectedFile = null;
+            videoDuration = 0;
+            videoThumbnail = null;
+            folderCreated = false;
+            isUploading = false;
+            isPaused = false;
+            isCancelled = false;
+            uuidFilename = null;
+            uploadedChunks = 0;
+            totalChunks = 0;
+            uploadedVideoUrl = null;
+            uploadedVideoSize = 0;
+
+            document.getElementById('folderName').value = '';
+
+            const video = document.getElementById('videoPreview');
+            video.src = '';
+            video.load();
+
+            document.getElementById('videoPreviewArea').classList.remove('active');
+            document.getElementById('progressContainer').classList.remove('active');
+            document.getElementById('progressFill').style.width = '0%';
+            document.getElementById('progressPercent').textContent = '0%';
+            document.getElementById('progressText').textContent = '准备上传...';
+            document.getElementById('progressETA').textContent = '';
+            document.getElementById('uploadControls').style.display = 'none';
+            document.getElementById('thumbnailPreview').style.display = 'none';
+            document.getElementById('btn-upload').disabled = true;
+            document.getElementById('btn-upload').innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>开始上传';
+            document.getElementById('fileInput').value = '';
+
+            showStep(1);
+        }
+
+        // 回车键提交
+        document.getElementById('folderName').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') goToStep2();
+        });
+    </script>
+</body>
+</html>

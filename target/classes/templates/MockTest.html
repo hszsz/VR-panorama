@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>进度条测试 - VRpano Mock</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #333;
+        }
+        .container {
+            background: rgba(255,255,255,0.98);
+            backdrop-filter: blur(20px);
+            padding: 40px;
+            border-radius: 24px;
+            box-shadow: 0 30px 100px rgba(0,0,0,0.3);
+            width: 90%;
+            max-width: 600px;
+        }
+        h1 {
+            font-size: 24px;
+            margin-bottom: 8px;
+            color: #1a1a2e;
+        }
+        .subtitle {
+            font-size: 14px;
+            color: #888;
+            margin-bottom: 24px;
+        }
+        .mock-info {
+            background: rgba(106,36,144,0.05);
+            border-left: 4px solid #6A2490;
+            padding: 12px 16px;
+            margin-bottom: 24px;
+            border-radius: 8px;
+            font-size: 13px;
+            color: #5a5a7a;
+        }
+        .mock-info strong { color: #6A2490; }
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+        button {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        button:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+        button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        .btn-primary { background: linear-gradient(135deg, #6A2490, #27B399); color: white; }
+        .btn-fast { background: linear-gradient(135deg, #ff6b6b, #ee5a24); color: white; }
+        .btn-reset { background: rgba(0,0,0,0.08); color: #5a5a7a; }
+
+        .progress-section {
+            margin-top: 20px;
+        }
+        .progress-bar-container {
+            background: rgba(0,0,0,0.08);
+            height: 12px;
+            border-radius: 6px;
+            overflow: hidden;
+            margin-bottom: 10px;
+            position: relative;
+        }
+        .progress-bar {
+            background: linear-gradient(90deg, #6A2490, #27B399);
+            height: 100%;
+            width: 0%;
+            transition: width 0.5s ease;
+            border-radius: 6px;
+            position: relative;
+            overflow: hidden;
+        }
+        .progress-bar::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+            animation: stripes 1.5s linear infinite;
+        }
+        @keyframes stripes {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+        .progress-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 4px;
+        }
+        .progress-status { font-size: 13px; color: #5a5a7a; font-weight: 500; }
+        .progress-percent { font-size: 16px; color: #1a1a2e; font-weight: 700; }
+        .progress-eta { font-size: 12px; color: #aaa; }
+
+        .steps {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            margin-top: 24px;
+        }
+        .step {
+            flex: 1;
+            text-align: center;
+            padding: 10px 4px;
+            border-radius: 10px;
+            background: rgba(0,0,0,0.04);
+            transition: all 0.3s;
+        }
+        .step.active { background: rgba(106,36,144,0.15); }
+        .step.completed { background: rgba(39,179,153,0.15); }
+        .step-icon { font-size: 16px; margin-bottom: 4px; }
+        .step-label { font-size: 10px; color: #888; font-weight: 600; }
+        .step.completed .step-label { color: #27B399; }
+        .step.active .step-label { color: #6A2490; }
+
+        .log-section {
+            margin-top: 24px;
+            background: #1a1a2e;
+            border-radius: 12px;
+            padding: 16px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .log-title {
+            font-size: 12px;
+            color: #aaa;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+        .log-entry {
+            font-family: 'Courier New', monospace;
+            font-size: 11px;
+            color: #27B399;
+            margin-bottom: 4px;
+            padding: 2px 0;
+        }
+        .log-entry.error { color: #ff6b6b; }
+        .log-entry.info { color: #6A2490; }
+
+        .result-section {
+            margin-top: 20px;
+            padding: 16px;
+            background: rgba(39,179,153,0.1);
+            border-radius: 12px;
+            display: none;
+        }
+        .result-section.show { display: block; }
+        .result-title { font-size: 16px; color: #27B399; font-weight: 700; margin-bottom: 8px; }
+        .result-item { font-size: 13px; color: #5a5a7a; margin-bottom: 4px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>VR漫游进度条测试</h1>
+        <div class="subtitle">使用Mock数据测试进度条更新逻辑（不依赖krpanotools）</div>
+
+        <div class="mock-info">
+            <strong>Mock数据信息：</strong><br>
+            用户：otto<br>
+            文件夹：多米尼加共和国加勒比海的天堂<br>
+            VR图片数量：10张<br>
+            测试模式：模拟进度更新，无需krpanotools
+        </div>
+
+        <div class="btn-group">
+            <button class="btn-primary" id="btnStart">启动Mock测试</button>
+            <button class="btn-fast" id="btnFast">快速测试</button>
+            <button class="btn-reset" id="btnReset">重置</button>
+        </div>
+
+        <div class="progress-section">
+            <div class="progress-bar-container">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+            <div class="progress-info">
+                <span class="progress-status" id="progressStatus">准备中...</span>
+                <span class="progress-percent" id="progressText">0%</span>
+            </div>
+            <div class="progress-eta" id="progressEta">预计剩余时间: --</div>
+        </div>
+
+        <div class="steps">
+            <div class="step" id="step1">
+                <div class="step-icon">⏳</div>
+                <div class="step-label">验证中</div>
+            </div>
+            <div class="step" id="step2">
+                <div class="step-icon">⏳</div>
+                <div class="step-label">处理图片</div>
+            </div>
+            <div class="step" id="step3">
+                <div class="step-icon">⏳</div>
+                <div class="step-label">生成漫游</div>
+            </div>
+            <div class="step" id="step4">
+                <div class="step-icon">⏳</div>
+                <div class="step-label">完成</div>
+            </div>
+        </div>
+
+        <div class="result-section" id="resultSection">
+            <div class="result-title">✅ 任务完成</div>
+            <div class="result-item" id="resultName"></div>
+            <div class="result-item" id="resultUrl"></div>
+            <div class="result-item" id="resultPath"></div>
+        </div>
+
+        <div class="log-section">
+            <div class="log-title">调试日志</div>
+            <div id="logContainer"></div>
+        </div>
+    </div>
+
+    <script>
+        let pollingInterval = null;
+        let startTime = 0;
+        let isRunning = false;
+
+        function log(message, type = 'info') {
+            const container = document.getElementById('logContainer');
+            const entry = document.createElement('div');
+            entry.className = 'log-entry ' + type;
+            const timestamp = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+            entry.textContent = `[${timestamp}] ${message}`;
+            container.appendChild(entry);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function updateProgress(percent, status) {
+            const bar = document.getElementById('progressBar');
+            const text = document.getElementById('progressText');
+            const statusEl = document.getElementById('progressStatus');
+            const etaEl = document.getElementById('progressEta');
+
+            bar.style.width = percent + '%';
+            text.textContent = percent + '%';
+            statusEl.textContent = status;
+
+            if (percent > 0 && percent < 100) {
+                const elapsed = (Date.now() - startTime) / 1000;
+                const estimatedTotal = elapsed / percent * 100;
+                const remaining = Math.max(0, estimatedTotal - elapsed);
+                etaEl.textContent = `预计剩余时间: ${Math.ceil(remaining)} 秒`;
+            } else if (percent >= 100) {
+                etaEl.textContent = '生成完成！';
+            }
+
+            updateSteps(percent);
+        }
+
+        function updateSteps(percent) {
+            const steps = [
+                { id: 'step1', threshold: 10 },
+                { id: 'step2', threshold: 35 },
+                { id: 'step3', threshold: 85 },
+                { id: 'step4', threshold: 100 }
+            ];
+
+            steps.forEach(step => {
+                const el = document.getElementById(step.id);
+                el.classList.remove('active', 'completed');
+                
+                if (percent >= step.threshold) {
+                    el.classList.add('completed');
+                    el.querySelector('.step-icon').textContent = '✓';
+                } else if (percent > 0) {
+                    el.classList.add('active');
+                    el.querySelector('.step-icon').textContent = '⏳';
+                }
+            });
+        }
+
+        function startTest(endpoint) {
+            if (isRunning) return;
+            isRunning = true;
+            startTime = Date.now();
+
+            document.getElementById('btnStart').disabled = true;
+            document.getElementById('btnFast').disabled = true;
+            document.getElementById('resultSection').classList.remove('show');
+            document.getElementById('progressBar').style.width = '0%';
+            document.getElementById('progressText').textContent = '0%';
+            document.getElementById('progressStatus').textContent = '启动中...';
+            document.getElementById('progressEta').textContent = '预计剩余时间: --';
+
+            log('启动Mock测试: ' + endpoint);
+
+            fetch(endpoint, { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    log('收到响应: ' + JSON.stringify(data));
+                    if (data.success && data.taskId) {
+                        log('开始轮询进度, taskId: ' + data.taskId);
+                        pollProgress(data.taskId);
+                    } else {
+                        log('启动失败: ' + data.message, 'error');
+                        resetButtons();
+                    }
+                })
+                .catch(error => {
+                    log('请求失败: ' + error, 'error');
+                    resetButtons();
+                });
+        }
+
+        function pollProgress(taskId) {
+            let retryCount = 0;
+            const maxRetries = 15;
+
+            pollingInterval = setInterval(() => {
+                fetch('/api/progress/' + taskId, {
+                    method: 'GET',
+                    headers: { 'Accept': 'application/json' }
+                })
+                .then(async response => {
+                    if (!response.ok) {
+                        if (response.status === 404) {
+                            retryCount++;
+                            log('404 - 任务不存在, 重试: ' + retryCount, 'error');
+                            if (retryCount >= maxRetries) {
+                                clearInterval(pollingInterval);
+                                log('轮询失败，超过最大重试次数', 'error');
+                                resetButtons();
+                            }
+                            return;
+                        }
+                        throw new Error('HTTP ' + response.status);
+                    }
+
+                    const text = await response.text();
+                    if (!text) return;
+
+                    try {
+                        const data = JSON.parse(text);
+                        log('进度: ' + data.progress + '% - ' + data.message);
+
+                        if (data.progress !== undefined) {
+                            retryCount = 0;
+                            updateProgress(data.progress, data.message || '处理中...');
+
+                            if (data.progress >= 100 || data.status === 'completed') {
+                                clearInterval(pollingInterval);
+                                log('任务完成！', 'info');
+                                
+                                setTimeout(() => {
+                                    const result = data.result || {};
+                                    document.getElementById('resultName').textContent = '作品名: ' + (result.projectName || '未命名');
+                                    document.getElementById('resultUrl').textContent = 'URL: ' + (result.url || '/Pano');
+                                    document.getElementById('resultPath').textContent = '路径: ' + (result.path || '');
+                                    document.getElementById('resultSection').classList.add('show');
+                                    resetButtons();
+                                }, 500);
+                            } else if (data.status === 'failed') {
+                                clearInterval(pollingInterval);
+                                log('任务失败: ' + data.message, 'error');
+                                resetButtons();
+                            }
+                        }
+                    } catch (e) {
+                        log('JSON解析失败: ' + e, 'error');
+                        retryCount++;
+                        if (retryCount >= maxRetries) {
+                            clearInterval(pollingInterval);
+                            resetButtons();
+                        }
+                    }
+                })
+                .catch(error => {
+                    log('轮询失败: ' + error, 'error');
+                    retryCount++;
+                    if (retryCount >= maxRetries) {
+                        clearInterval(pollingInterval);
+                        resetButtons();
+                    }
+                });
+            }, 1000);
+        }
+
+        function resetButtons() {
+            isRunning = false;
+            document.getElementById('btnStart').disabled = false;
+            document.getElementById('btnFast').disabled = false;
+        }
+
+        function resetAll() {
+            if (pollingInterval) clearInterval(pollingInterval);
+            isRunning = false;
+            document.getElementById('progressBar').style.width = '0%';
+            document.getElementById('progressText').textContent = '0%';
+            document.getElementById('progressStatus').textContent = '准备中...';
+            document.getElementById('progressEta').textContent = '预计剩余时间: --';
+            document.getElementById('resultSection').classList.remove('show');
+            
+            ['step1', 'step2', 'step3', 'step4'].forEach(id => {
+                const el = document.getElementById(id);
+                el.classList.remove('active', 'completed');
+                el.querySelector('.step-icon').textContent = '⏳';
+            });
+
+            document.getElementById('logContainer').innerHTML = '';
+            document.getElementById('btnStart').disabled = false;
+            document.getElementById('btnFast').disabled = false;
+            log('已重置');
+        }
+
+        document.getElementById('btnStart').addEventListener('click', () => startTest('/api/mock/create-panorama'));
+        document.getElementById('btnFast').addEventListener('click', () => startTest('/api/mock/create-panorama-fast'));
+        document.getElementById('btnReset').addEventListener('click', resetAll);
+
+        log('Mock测试页面已加载');
+        log('提示：点击"启动Mock测试"开始完整流程测试');
+        log('提示：点击"快速测试"进行快速进度更新验证');
+    </script>
+</body>
+</html>

@@ -1,0 +1,4280 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>VR全景漫游编辑器</title>
+<style>
+:root {
+  --primary: #667eea;
+  --secondary: #764ba2;
+  --accent: #4ecdc4;
+  --danger: #ff6b6b;
+  --warning: #ffd93d;
+  --success: #2ecc71;
+  --bg-dark: #0f172a;
+  --bg-panel: rgba(20, 20, 30, 0.95);
+  --bg-card: rgba(30, 30, 40, 0.8);
+  --bg-input: rgba(0, 0, 0, 0.3);
+  --border: rgba(255, 255, 255, 0.1);
+  --border-hover: rgba(102, 126, 234, 0.4);
+  --text: #fff;
+  --text-secondary: #ccc;
+  --text-muted: rgba(255, 255, 255, 0.5);
+  --gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  --gradient-accent: linear-gradient(135deg, #4ecdc4 0%, #667eea 100%);
+  --gradient-bg: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+  --shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 20px 40px rgba(0, 0, 0, 0.5);
+  --radius: 8px;
+  --radius-lg: 15px;
+  --transition: 0.25s ease;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Microsoft YaHei', 'PingFang SC', Arial, sans-serif;
+  overflow: hidden; height: 100vh; position: relative;
+  background: var(--gradient-bg); color: var(--text);
+}
+
+.app-container { display: flex; height: 100vh; }
+
+/* ========== Sidebar ========== */
+.sidebar {
+  width: 220px; background: var(--bg-panel);
+  backdrop-filter: blur(10px);
+  box-shadow: 2px 0 20px rgba(0,0,0,0.3);
+  display: flex; flex-direction: column;
+  border-right: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.sidebar-header {
+  padding: 20px 15px; text-align: center;
+  background: var(--gradient); color: white;
+}
+.sidebar-header h2 { font-size: 16px; margin-bottom: 5px; }
+.sidebar-header .project-name { font-size: 12px; opacity: 0.8; word-break: break-all; }
+.nav-list { flex: 1; list-style: none; padding: 10px 0; overflow-y: auto; }
+.nav-btn {
+  display: flex; align-items: center; width: 100%; padding: 14px 20px;
+  background: none; border: none; color: var(--text-muted); font-size: 14px;
+  text-align: left; cursor: pointer; transition: all var(--transition); font-family: inherit;
+}
+.nav-btn:hover { background: rgba(102,126,234,0.1); color: var(--text); }
+.nav-btn.active {
+  background: linear-gradient(90deg, rgba(102,126,234,0.3), rgba(118,75,162,0.1));
+  color: var(--text); border-left: 3px solid var(--primary);
+}
+.nav-icon { font-size: 18px; margin-right: 12px; width: 24px; text-align: center; }
+.nav-text { flex: 1; }
+.sidebar-footer {
+  padding: 15px; border-top: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 10px;
+}
+.home-btn {
+  width: 100%; padding: 12px;
+  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  border: none; border-radius: var(--radius); color: white; font-size: 14px; font-weight: bold;
+  cursor: pointer; transition: all var(--transition);
+  display: flex; align-items: center; justify-content: center; text-decoration: none;
+}
+.home-btn:hover { transform: translateY(-2px); box-shadow: 0 5px 20px rgba(245,87,108,0.4); }
+.save-btn {
+  width: 100%; padding: 12px;
+  background: var(--gradient);
+  border: none; border-radius: var(--radius); color: white; font-size: 14px; font-weight: bold;
+  cursor: pointer; transition: all var(--transition);
+  display: flex; align-items: center; justify-content: center;
+}
+.save-btn:hover { transform: translateY(-2px); box-shadow: 0 5px 20px rgba(102,126,234,0.4); }
+.save-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+/* ========== Main Content ========== */
+.main-content { flex: 1; position: relative; display: flex; flex-direction: column; padding: 20px; min-width: 0; }
+.viewer-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 15px; background: var(--bg-card); border-radius: 10px; margin-bottom: 15px;
+}
+.viewer-title { color: var(--text); font-size: 14px; }
+.viewer-status { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--accent); }
+.status-dot { width: 8px; height: 8px; background: var(--accent); border-radius: 50%; animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.5;} }
+
+.viewer-toolbar {
+  display: flex; gap: 6px; flex-wrap: wrap;
+  padding: 8px 12px; background: var(--bg-card); border-radius: 10px; margin-bottom: 12px;
+}
+.toolbar-btn {
+  padding: 8px 14px; font-size: 12px; border: 1px solid rgba(102,126,234,0.3);
+  background: rgba(102,126,234,0.15); color: var(--text); border-radius: 6px;
+  cursor: pointer; transition: all var(--transition); font-family: inherit;
+  display: inline-flex; align-items: center; gap: 5px;
+}
+.toolbar-btn:hover { background: rgba(102,126,234,0.35); border-color: var(--primary); transform: translateY(-1px); }
+.toolbar-btn:active { transform: translateY(0); }
+.toolbar-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.toolbar-btn.primary { background: var(--gradient); border-color: transparent; }
+.toolbar-btn.success { background: rgba(78,205,196,0.2); border-color: rgba(78,205,196,0.4); }
+.toolbar-btn.danger { background: rgba(255,107,107,0.2); border-color: rgba(255,107,107,0.4); }
+.toolbar-btn.warn { background: rgba(255,217,61,0.2); border-color: rgba(255,217,61,0.4); color: var(--warning); }
+.toolbar-btn.active { background: rgba(78,205,196,0.35); border-color: var(--accent); box-shadow: 0 0 10px rgba(78,205,196,0.3); }
+
+.vr-container {
+  flex: 1; border-radius: var(--radius-lg); overflow: hidden;
+  box-shadow: var(--shadow-lg); position: relative; background: #000; min-height: 0;
+}
+#tourFrame { width: 100%; height: 100%; border: none; display: block; }
+
+/* ========== Overlays ========== */
+.loading-overlay, .error-overlay, .empty-overlay {
+  position: absolute; top:0;left:0;right:0;bottom:0;
+  display: flex; align-items: center; justify-content: center; flex-direction: column;
+  color: white; z-index: 1000; border-radius: var(--radius-lg); text-align: center; padding: 20px;
+}
+.loading-overlay { background: rgba(0,0,0,0.9); }
+.loading-overlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+.error-overlay, .empty-overlay { background: rgba(0,0,0,0.95); display: none; }
+.error-overlay.show, .empty-overlay.show { display: flex; }
+
+/* ========== Hotspot Pick & Drag Overlays ========== */
+.hotspot-pick-overlay, .hotspot-drag-overlay {
+  position: absolute; top:0;left:0;right:0;bottom:0;
+  z-index: 500; cursor: crosshair;
+  background: rgba(102, 126, 234, 0.08);
+  transition: background 0.2s;
+}
+.hotspot-pick-overlay.active {
+  background: rgba(102, 126, 234, 0.15);
+  box-shadow: inset 0 0 0 3px rgba(102, 126, 234, 0.5);
+}
+.hotspot-drag-overlay {
+  cursor: grab;
+  background: rgba(78, 205, 196, 0.08);
+}
+.hotspot-drag-overlay.dragging {
+  cursor: grabbing;
+  background: rgba(78, 205, 196, 0.15);
+}
+.pick-crosshair {
+  position: absolute;
+  width: 28px; height: 28px;
+  border: 2px solid var(--primary);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  box-shadow: 0 0 12px rgba(102, 126, 234, 0.6);
+  transition: left 0.05s linear, top 0.05s linear;
+  display: none;
+}
+.hotspot-pick-overlay.active .pick-crosshair { display: block; }
+.pick-crosshair::before, .pick-crosshair::after {
+  content: ''; position: absolute; background: var(--primary);
+}
+.pick-crosshair::before { left: 50%; top: -6px; bottom: -6px; width: 2px; transform: translateX(-50%); }
+.pick-crosshair::after { top: 50%; left: -6px; right: -6px; height: 2px; transform: translateY(-50%); }
+.pick-coord-display {
+  position: absolute; bottom: 50px; left: 50%; transform: translateX(-50%);
+  background: rgba(0,0,0,0.8); color: #fff; font-size: 13px;
+  padding: 8px 16px; border-radius: 6px;
+  display: flex; gap: 20px; font-family: 'Consolas', monospace;
+  border: 1px solid rgba(255,255,255,0.2);
+  pointer-events: none;
+}
+.pick-coord-display span { color: var(--accent); font-weight: bold; }
+.pick-hint, .drag-hint {
+  position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
+  background: rgba(0,0,0,0.8); color: #fff; font-size: 14px;
+  padding: 10px 24px; border-radius: 20px;
+  border: 1px solid rgba(102,126,234,0.5);
+  pointer-events: none;
+}
+.drag-hint { border-color: var(--accent); }
+.error-icon, .empty-icon { font-size: 64px; margin-bottom: 20px; }
+.error-title { font-size: 18px; margin-bottom: 10px; color: var(--danger); }
+.empty-title { font-size: 16px; margin-bottom: 10px; }
+.error-desc, .empty-desc { font-size: 13px; opacity: 0.7; margin-bottom: 20px; max-width: 320px; line-height: 1.5; }
+.loading-spinner {
+  width: 50px; height: 50px; border: 3px solid rgba(255,255,255,0.2);
+  border-top: 3px solid var(--primary); border-radius: 50%;
+  animation: spin 1s linear infinite; margin-bottom: 15px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.retry-btn, .action-btn {
+  padding: 10px 24px; background: var(--gradient);
+  border: none; border-radius: var(--radius); color: white; font-size: 14px; cursor: pointer;
+  transition: all var(--transition); text-decoration: none; display: inline-block;
+}
+.retry-btn:hover, .action-btn:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(102,126,234,0.4); }
+
+/* ========== Control Panel ========== */
+.control-panel {
+  width: 360px; background: var(--bg-panel); backdrop-filter: blur(10px);
+  box-shadow: -2px 0 20px rgba(0,0,0,0.3);
+  border-left: 1px solid var(--border);
+  display: flex; flex-direction: column; color: var(--text); overflow: hidden;
+  flex-shrink: 0;
+}
+.panel-header {
+  padding: 15px 20px; background: var(--gradient); flex-shrink: 0;
+}
+.panel-header h3 { font-size: 15px; margin-bottom: 5px; }
+.panel-desc { font-size: 12px; opacity: 0.8; }
+.panel-body { flex: 1; overflow-y: auto; padding: 20px; }
+.panel-section { display: none; }
+.panel-section.active { display: block; }
+
+.section-title {
+  font-size: 13px; color: var(--accent); margin-bottom: 12px;
+  padding-bottom: 8px; border-bottom: 1px solid rgba(78,205,196,0.2);
+  cursor: pointer; user-select: none;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.section-title::after {
+  content: '▾'; font-size: 14px; color: rgba(255,255,255,0.5);
+  transition: transform var(--transition);
+}
+.section-title.collapsed::after { transform: rotate(-90deg); }
+.section-content.collapsed { display: none; }
+
+.control-group { margin-bottom: 18px; }
+.control-label {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 8px; font-size: 13px; color: var(--text-secondary);
+}
+.control-value { color: var(--primary); font-weight: bold; }
+
+input[type="range"] {
+  flex: 1; height: 6px; -webkit-appearance: none;
+  background: rgba(255,255,255,0.1); border-radius: 3px; outline: none; cursor: pointer;
+  width: 100%;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 18px; height: 18px;
+  background: var(--gradient); border-radius: 50%; cursor: pointer;
+  box-shadow: 0 2px 8px rgba(102,126,234,0.4);
+}
+input[type="range"]::-moz-range-thumb {
+  width: 18px; height: 18px; background: var(--gradient);
+  border-radius: 50%; cursor: pointer; border: none;
+}
+
+.btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+.ctrl-btn {
+  padding: 8px 16px; background: rgba(102,126,234,0.2);
+  border: 1px solid rgba(102,126,234,0.3); border-radius: 6px;
+  color: var(--text); font-size: 12px; cursor: pointer;
+  transition: all var(--transition); font-family: inherit;
+}
+.ctrl-btn:hover { background: rgba(102,126,234,0.4); border-color: var(--primary); }
+.ctrl-btn.active { background: var(--gradient); border-color: transparent; }
+.ctrl-btn.danger { background: rgba(255,107,107,0.2); border-color: rgba(255,107,107,0.3); }
+.ctrl-btn.danger:hover { background: rgba(255,107,107,0.4); }
+.ctrl-btn.success { background: rgba(78,205,196,0.2); border-color: rgba(78,205,196,0.3); }
+.ctrl-btn.success:hover { background: rgba(78,205,196,0.4); }
+.ctrl-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ========== Toggle Switch ========== */
+.toggle-switch { position: relative; display: inline-block; width: 44px; height: 22px; }
+.toggle-switch input { opacity: 0; width: 0; height: 0; }
+.toggle-slider {
+  position: absolute; cursor: pointer; top:0;left:0;right:0;bottom:0;
+  background-color: rgba(255,255,255,0.2); transition: 0.3s; border-radius: 22px;
+}
+.toggle-slider:before {
+  position: absolute; content: ""; height: 16px; width: 16px; left: 3px; bottom: 3px;
+  background-color: white; transition: 0.3s; border-radius: 50%;
+}
+input:checked + .toggle-slider { background: var(--gradient); }
+input:checked + .toggle-slider:before { transform: translateX(22px); }
+.toggle-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+.toggle-row:last-child { border-bottom: none; }
+.toggle-label { font-size: 13px; color: var(--text-secondary); }
+.toggle-desc { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+/* ========== Input Fields ========== */
+.input-field {
+  width: 100%; padding: 10px 12px; background: var(--bg-input);
+  border: 1px solid var(--border); border-radius: var(--radius); color: var(--text);
+  font-size: 13px; transition: border-color var(--transition); font-family: inherit;
+}
+.input-field:focus { outline: none; border-color: var(--primary); }
+.input-group { margin: 12px 0; }
+.input-group label { display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; }
+
+/* ========== Scene List ========== */
+.scene-list {
+  max-height: 420px; min-height: 120px; overflow-y: auto;
+  transition: max-height 0.28s ease, opacity 0.24s ease;
+}
+.scene-list::-webkit-scrollbar { width: 6px; }
+.scene-list::-webkit-scrollbar-thumb { background: rgba(102,126,234,0.5); border-radius: 3px; }
+.scene-item {
+  display: flex; align-items: center; height: 48px;
+  padding: 4px 10px; margin: 3px 0;
+  background: rgba(255,255,255,0.05); border-radius: 8px; cursor: pointer;
+  transition: all var(--transition); border: 1px solid transparent;
+  position: relative;
+}
+.scene-item:hover { background: rgba(102,126,234,0.2); border-color: rgba(102,126,234,0.4); transform: translateX(2px); }
+.scene-item.current {
+  background: linear-gradient(90deg, rgba(102,126,234,0.3), rgba(102,126,234,0.1));
+  border-color: var(--primary);
+}
+.scene-item.current::before {
+  content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+  width: 3px; height: 60%; background: var(--gradient);
+  border-radius: 0 2px 2px 0;
+}
+.scene-item.dragging { opacity: 0.4; }
+.scene-item.drag-over { border-top: 2px solid var(--primary); }
+.scene-thumb {
+  width: 38px; height: 38px;
+  background: linear-gradient(135deg, rgba(102,126,234,0.2), rgba(118,75,162,0.2));
+  border-radius: 6px; margin-right: 10px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; font-size: 18px;
+  overflow: hidden; border: 1px solid rgba(255,255,255,0.1);
+}
+.scene-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.scene-thumb.thumb-fallback, .scene-select-thumb.thumb-fallback {
+  background: linear-gradient(135deg, rgba(102,126,234,0.15), rgba(118,75,162,0.15));
+  color: rgba(255,255,255,0.4);
+}
+.scene-thumb.thumb-fallback::after, .scene-select-thumb.thumb-fallback::after {
+  content: '🏞️'; font-size: inherit; line-height: 1;
+}
+.scene-drag-handle {
+  flex-shrink: 0; width: 16px; color: rgba(255,255,255,0.3); cursor: grab;
+  display: flex; align-items: center; justify-content: center; font-size: 12px;
+}
+.scene-drag-handle:hover { color: rgba(255,255,255,0.7); }
+.scene-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.scene-name { font-size: 13px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scene-badge {
+  font-size: 10px; font-weight: 600; color: var(--accent);
+  background: rgba(78,205,196,0.15); padding: 1px 5px; border-radius: 3px;
+  border: 1px solid rgba(78,205,196,0.3);
+}
+.scene-search-wrapper { position: relative; margin-bottom: 10px; }
+.scene-search-input {
+  width: 100%; box-sizing: border-box; padding: 8px 12px 8px 32px;
+  background: var(--bg-input); border: 1px solid var(--border);
+  border-radius: 6px; color: var(--text); font-size: 13px; font-family: inherit;
+  transition: border-color var(--transition);
+}
+.scene-search-input:focus { outline: none; border-color: var(--primary); }
+.scene-search-input::placeholder { color: rgba(255,255,255,0.35); }
+.scene-search-icon {
+  position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+  color: rgba(255,255,255,0.4); font-size: 13px; pointer-events: none;
+}
+.scene-search-count { font-size: 11px; color: var(--text-muted); margin-top: 6px; }
+
+/* ========== Hotspot List ========== */
+.hotspot-list { max-height: 320px; overflow-y: auto; margin: 8px 0; }
+.hotspot-list-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 10px; margin-bottom: 4px;
+  border-radius: 8px; background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.06); cursor: pointer;
+  transition: all var(--transition);
+}
+.hotspot-list-item:hover { background: rgba(78,205,196,0.08); border-color: rgba(78,205,196,0.3); }
+.hotspot-list-item.selected { background: rgba(255,217,61,0.12); border-color: rgba(255,217,61,0.55); }
+.hotspot-list-item-icon {
+  width: 28px; height: 28px; display: flex; align-items: center; justify-content: center;
+  border-radius: 6px; background: rgba(102,126,234,0.2); color: var(--text); font-size: 14px;
+  overflow: hidden; flex-shrink: 0;
+}
+.hotspot-list-item-icon img { max-width: 20px; max-height: 20px; object-fit: contain; }
+.hotspot-list-item-icon .krpano-icon-sprite { transform: scale(0.3); transform-origin: center; }
+.hotspot-list-item-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.hotspot-list-item-name { color: var(--text); font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hotspot-list-item-target { color: var(--text-muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hotspot-list-item-actions { display: flex; gap: 4px; }
+.hotspot-list-item-actions button {
+  width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center;
+  border: none; border-radius: 5px; background: rgba(255,255,255,0.06);
+  color: rgba(255,255,255,0.6); font-size: 12px; cursor: pointer; transition: all var(--transition);
+}
+.hotspot-list-item-actions button:hover { background: rgba(255,255,255,0.14); color: var(--text); }
+.hotspot-list-item-actions button.danger:hover { background: rgba(255,107,107,0.2); color: var(--danger); }
+
+.hotspot-type-badge {
+  display: inline-block; padding: 1px 6px; border-radius: 4px;
+  font-size: 10px; font-weight: 600;
+}
+.type-info   { background: rgba(102,126,234,0.25); color: #8ea1ff; }
+.type-nav    { background: rgba(78,205,196,0.22); color: var(--accent); }
+.type-image  { background: rgba(167,139,250,0.25); color: #a78bfa; }
+.type-video  { background: rgba(255,107,107,0.25); color: var(--danger); }
+.type-link   { background: rgba(43,182,115,0.25); color: #2bb673; }
+.type-custom { background: rgba(255,255,255,0.12); color: rgba(255,255,255,0.6); }
+.hotspot-empty { padding: 24px 12px; text-align: center; color: rgba(255,255,255,0.3); font-size: 12px; }
+
+/* ========== Scene Select ========== */
+.scene-select { position: relative; width: 100%; }
+.scene-select-trigger {
+  display: flex; align-items: center; gap: 8px;
+  width: 100%; padding: 8px 10px; cursor: pointer;
+  background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius);
+  color: var(--text); font-size: 13px; transition: border-color var(--transition);
+}
+.scene-select-trigger:hover { border-color: var(--border-hover); }
+.scene-select.open .scene-select-trigger { border-color: var(--primary); }
+.scene-select-thumb {
+  width: 40px; height: 28px; border-radius: 5px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; font-size: 14px;
+  overflow: hidden; background: linear-gradient(135deg, rgba(102,126,234,0.2), rgba(118,75,162,0.2));
+  border: 1px solid rgba(255,255,255,0.08);
+}
+.scene-select-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.scene-select-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scene-select-arrow { flex-shrink: 0; color: rgba(255,255,255,0.5); transition: transform var(--transition); font-size: 11px; }
+.scene-select.open .scene-select-arrow { transform: rotate(180deg); }
+.scene-select-dropdown {
+  display: none; margin-top: 4px;
+  max-height: 320px; overflow-y: auto;
+  background: rgba(10,15,25,0.98); border: 1px solid rgba(102,126,234,0.3);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.scene-select.open .scene-select-dropdown { display: block; }
+.scene-select-option {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px; cursor: pointer; font-size: 12px; color: var(--text);
+  transition: background-color var(--transition);
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+.scene-select-option:last-child { border-bottom: none; }
+.scene-select-option:hover { background: rgba(102,126,234,0.2); }
+.scene-select-option.selected { background: rgba(102,126,234,0.3); }
+/* 下拉选项中的缩略图：更大更清晰 */
+.scene-select-option .scene-select-thumb {
+  width: 64px; height: 42px; border-radius: 6px;
+}
+.scene-select-option .scene-select-label {
+  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.scene-select-option .scene-select-sub {
+  font-size: 10px; color: var(--text-muted); margin-top: 2px;
+}
+
+/* ========== Hotspot Type Selector ========== */
+.hotspot-type-selector { display: flex; flex-wrap: wrap; gap: 4px; }
+.hotspot-type-btn {
+  padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px;
+  background: rgba(255,255,255,0.04); color: rgba(255,255,255,0.65);
+  font-size: 11px; cursor: pointer; transition: all var(--transition);
+}
+.hotspot-type-btn:hover { background: rgba(78,205,196,0.1); color: var(--accent); }
+.hotspot-type-btn.active {
+  background: rgba(78,205,196,0.22); border-color: rgba(78,205,196,0.6); color: var(--accent);
+}
+
+/* ========== Pano Type ========== */
+.pano-type-selector { display: flex; gap: 8px; margin: 10px 0; }
+.pano-type-card {
+  flex: 1; padding: 12px; border-radius: 10px;
+  background: rgba(255,255,255,0.04); border: 2px solid var(--border);
+  cursor: pointer; transition: all var(--transition);
+  text-align: center;
+}
+.pano-type-card:hover { background: rgba(102,126,234,0.1); border-color: var(--border-hover); }
+.pano-type-card.active { background: rgba(102,126,234,0.2); border-color: var(--primary); }
+.pano-type-card .icon { font-size: 28px; margin-bottom: 6px; }
+.pano-type-card .label { font-size: 12px; color: var(--text-secondary); }
+
+.auto-rotate-group {
+  padding: 12px; background: rgba(255,255,255,0.03);
+  border: 1px solid var(--border); border-radius: var(--radius);
+  margin-top: 10px;
+}
+
+/* ========== Help ========== */
+.help-content { line-height: 1.8; font-size: 13px; color: rgba(255,255,255,0.8); }
+.help-content p { margin-bottom: 10px; }
+.help-content strong { color: var(--accent); }
+.help-content .tip-box {
+  padding: 12px; background: rgba(102,126,234,0.1);
+  border-radius: var(--radius); font-size: 12px; margin-top: 10px;
+}
+
+.btn-spinner {
+  width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.4);
+  border-top-color: #fff; border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  display: inline-block;
+}
+
+.info-card {
+  padding: 12px 14px; background: rgba(102,126,234,0.1);
+  border: 1px solid rgba(102,126,234,0.25);
+  border-radius: var(--radius); font-size: 12px; line-height: 1.6;
+  margin-top: 12px;
+}
+.info-card.success { background: rgba(78,205,196,0.1); border-color: rgba(78,205,196,0.25); }
+.info-card.warning { background: rgba(255,217,61,0.1); border-color: rgba(255,217,61,0.25); }
+.info-card.danger { background: rgba(255,107,107,0.1); border-color: rgba(255,107,107,0.25); }
+.info-card strong { color: var(--accent); }
+
+.progress-bar {
+  width: 100%; height: 4px; background: rgba(255,255,255,0.1);
+  border-radius: 2px; overflow: hidden; margin-top: 8px;
+}
+.progress-bar-fill {
+  height: 100%; background: var(--gradient);
+  transition: width 0.3s ease;
+}
+
+/* ========== Toast ========== */
+.toast-container {
+  position: fixed; top: 20px; right: 20px; z-index: 9999;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.toast {
+  padding: 12px 20px; background: rgba(30,30,40,0.95);
+  border-radius: var(--radius); color: var(--text); font-size: 13px;
+  box-shadow: var(--shadow); animation: slideIn 0.3s ease;
+  display: flex; align-items: center; gap: 10px;
+  max-width: 380px;
+}
+.toast.success { border-left: 4px solid var(--accent); }
+.toast.error { border-left: 4px solid var(--danger); }
+.toast.info { border-left: 4px solid var(--primary); }
+.toast.warning { border-left: 4px solid var(--warning); }
+@keyframes slideIn { from{transform:translateX(100%);opacity:0;} to{transform:translateX(0);opacity:1;} }
+
+/* ========== Modal ========== */
+.modal-overlay {
+  position: fixed; top:0;left:0;right:0;bottom:0;
+  background: rgba(0,0,0,0.7); display: none;
+  align-items: center; justify-content: center; z-index: 10000;
+}
+.modal-overlay.show { display: flex; }
+.modal {
+  background: rgba(30,30,40,0.98); border-radius: var(--radius-lg);
+  padding: 25px; width: 90%; max-width: 480px; color: var(--text);
+  max-height: 90vh; overflow-y: auto;
+}
+.modal h4 { font-size: 16px; margin-bottom: 15px; color: var(--primary); }
+.modal-actions { display: flex; gap: 10px; margin-top: 20px; justify-content: flex-end; }
+
+/* ========== Hotspot Icon (krpano tools 风格：单一图标只读显示) ========== */
+.icon-readonly-display {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+  background: var(--bg-input); border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.icon-readonly-display img {
+  width: 32px; height: 32px; object-fit: contain;
+  background: rgba(0,0,0,0.25); border-radius: 6px; padding: 2px;
+}
+.icon-readonly-text {
+  font-size: 13px; color: var(--text-secondary); font-family: monospace;
+}
+
+/* ========== Tag Input ========== */
+.tag-input-wrapper {
+  display: flex; flex-wrap: wrap; gap: 4px; padding: 6px;
+  background: var(--bg-input); border: 1px solid var(--border);
+  border-radius: var(--radius); min-height: 40px; cursor: text;
+}
+.tag-input-wrapper:focus-within { border-color: var(--primary); }
+.tag-chip {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 2px 8px; background: rgba(102,126,234,0.3);
+  border-radius: 4px; font-size: 11px; color: var(--text);
+}
+.tag-chip button {
+  background: none; border: none; color: rgba(255,255,255,0.6);
+  cursor: pointer; font-size: 11px; padding: 0;
+}
+.tag-chip button:hover { color: var(--danger); }
+.tag-input-wrapper input {
+  flex: 1; min-width: 80px; border: none; outline: none;
+  background: transparent; color: var(--text); font-size: 13px; font-family: inherit;
+}
+
+.loading-inline {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; color: var(--text-muted);
+}
+
+/* ========== Scrollbar ========== */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); }
+::-webkit-scrollbar-thumb { background: rgba(102,126,234,0.5); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(102,126,234,0.7); }
+
+/* ========== Responsive ========== */
+@media (max-width: 1200px) {
+  .sidebar { width: 180px; }
+  .control-panel { width: 320px; }
+}
+@media (max-width: 900px) {
+  .app-container { flex-direction: column; }
+  .sidebar { width: 100%; height: auto; max-height: 100px; flex-direction: row; overflow-x: auto; }
+  .sidebar-header { display: none; }
+  .nav-list { display: flex; padding: 0 10px; }
+  .sidebar-footer { display: none; }
+  .control-panel { width: 100%; height: auto; max-height: 300px; }
+}
+
+/* ========== 热点状态视觉规范 ========== */
+/* 状态徽章：未浏览(灰) / 已浏览(绿) / 激活(蓝) / 禁用(红) */
+.hs-state-badge {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 1px 6px; border-radius: 10px; font-size: 10px; font-weight: 500;
+  margin-left: 4px; white-space: nowrap;
+}
+.hs-state-badge.state-unviewed { background: rgba(160,160,160,0.25); color: #aaa; }
+.hs-state-badge.state-viewed   { background: rgba(78,205,196,0.25); color: #4ecdc4; }
+.hs-state-badge.state-active   { background: rgba(102,126,234,0.3);  color: #667eea; }
+.hs-state-badge.state-disabled { background: rgba(255,107,107,0.25); color: #ff6b6b; }
+.hs-state-badge::before {
+  content: ''; width: 6px; height: 6px; border-radius: 50%; display: inline-block;
+}
+.hs-state-badge.state-unviewed::before { background: #aaa; }
+.hs-state-badge.state-viewed::before   { background: #4ecdc4; }
+.hs-state-badge.state-active::before   { background: #667eea; animation: hsPulse 1.5s ease-in-out infinite; }
+.hs-state-badge.state-disabled::before { background: #ff6b6b; }
+@keyframes hsPulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+/* 热点列表项状态指示条 */
+.hotspot-list-item[data-hs-state="viewed"]   { border-left: 3px solid #4ecdc4; }
+.hotspot-list-item[data-hs-state="active"]   { border-left: 3px solid #667eea; }
+.hotspot-list-item[data-hs-state="disabled"] { border-left: 3px solid #ff6b6b; opacity: 0.7; }
+.hotspot-list-item[data-hs-state="unviewed"] { border-left: 3px solid transparent; }
+
+/* ========== 游览轨迹面板 ========== */
+.trajectory-stats {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 0;
+}
+.trajectory-stat-card {
+  padding: 10px; border-radius: 8px; text-align: center;
+  background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08);
+}
+.trajectory-stat-value { font-size: 20px; font-weight: 700; color: var(--primary); }
+.trajectory-stat-label { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.trajectory-progress-bar {
+  height: 6px; border-radius: 3px; background: rgba(255,255,255,0.1);
+  overflow: hidden; margin: 8px 0;
+}
+.trajectory-progress-fill {
+  height: 100%; border-radius: 3px; transition: width 0.4s ease;
+  background: linear-gradient(90deg, #667eea, #764ba2);
+}
+.trajectory-list { max-height: 300px; overflow-y: auto; margin: 8px 0; }
+.trajectory-entry {
+  display: flex; align-items: center; gap: 8px; padding: 8px 10px; margin-bottom: 4px;
+  border-radius: 6px; background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.06); font-size: 12px;
+}
+.trajectory-entry-order {
+  width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 600; background: rgba(102,126,234,0.3); color: var(--primary);
+}
+.trajectory-entry-info { flex: 1; min-width: 0; }
+.trajectory-entry-name { color: var(--text); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.trajectory-entry-meta { color: var(--text-muted); font-size: 10px; margin-top: 2px; }
+.trajectory-entry-dwell { flex-shrink: 0; font-size: 11px; color: var(--accent); font-weight: 500; }
+.trajectory-empty { text-align: center; padding: 20px; color: var(--text-muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="app-container">
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <h2 id="projectTitle">VR漫游编辑器</h2>
+      <div class="project-name" id="projectSubtitle">编辑模式</div>
+    </div>
+    <nav class="nav-list" id="navList">
+      <li><button class="nav-btn active" data-section="view"><span class="nav-icon">👁️</span><span class="nav-text">视角控制</span></button></li>
+      <li><button class="nav-btn" data-section="scene"><span class="nav-icon">🏞️</span><span class="nav-text">场景管理</span></button></li>
+      <li><button class="nav-btn" data-section="hotspot"><span class="nav-icon">📍</span><span class="nav-text">热点管理</span></button></li>
+      <li><button class="nav-btn" data-section="trajectory"><span class="nav-icon">🗺️</span><span class="nav-text">游览轨迹</span></button></li>
+      <li><button class="nav-btn" data-section="pano"><span class="nav-icon">🌐</span><span class="nav-text">全景设置</span></button></li>
+      <li><button class="nav-btn" data-section="tour"><span class="nav-icon">🎬</span><span class="nav-text">游览设置</span></button></li>
+      <li><button class="nav-btn" data-section="settings"><span class="nav-icon">⚙️</span><span class="nav-text">设置</span></button></li>
+      <li><button class="nav-btn" data-section="help"><span class="nav-icon">❓</span><span class="nav-text">帮助</span></button></li>
+    </nav>
+    <div class="sidebar-footer">
+      <a class="home-btn" href="/Users"><span>🏠 个人主页</span></a>
+      <button class="save-btn" id="saveBtn"><span>💾 保存游览</span></button>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <div class="viewer-header">
+      <div class="viewer-title">🌐 VR全景预览</div>
+      <div class="viewer-status"><span class="status-dot" id="statusDot"></span><span id="statusText">就绪</span></div>
+    </div>
+
+    <div class="viewer-toolbar" id="viewerToolbar">
+      <button class="toolbar-btn primary" id="btnLoadTour">📂 负载游览</button>
+      <button class="toolbar-btn" id="btnSetInitial">📌 设置为启动视图</button>
+      <button class="toolbar-btn success" id="btnAddHotspot">➕ 添加热点</button>
+      <button class="toolbar-btn" id="btnEditHotspot">✏️ 编辑热点</button>
+      <button class="toolbar-btn warn" id="btnEditPanoType">🌐 编辑全景类型</button>
+      <button class="toolbar-btn" id="btnEditTour">🎬 编辑游览</button>
+      <button class="toolbar-btn success" id="btnSaveTour">💾 保存游览</button>
+      <button class="toolbar-btn" id="btnOpenFolder">📁 打开游览文件夹</button>
+    </div>
+
+    <div class="vr-container" id="vrContainer">
+      <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner"></div>
+        <div style="font-size:14px;">正在加载VR漫游场景...</div>
+      </div>
+      <div class="error-overlay" id="errorOverlay">
+        <div class="error-icon">⚠️</div>
+        <div class="error-title">加载失败</div>
+        <div class="error-desc" id="errorDesc">无法加载漫游文件，请检查文件是否存在或网络连接是否正常。</div>
+        <button class="retry-btn" id="retryBtn">🔄 重新加载</button>
+      </div>
+      <div class="empty-overlay" id="emptyOverlay">
+        <div class="empty-icon">🗺️</div>
+        <div class="empty-title">未检测到漫游项目</div>
+        <div class="empty-desc">请先创建VR漫游项目，或从编辑页面进入。</div>
+        <a href="/View" class="action-btn">前往创建</a>
+      </div>
+      <iframe id="tourFrame" allow="fullscreen; autoplay; xr-spatial-tracking"></iframe>
+      <div id="hotspotPickOverlay" class="hotspot-pick-overlay" style="display:none;">
+        <div class="pick-crosshair" id="pickCrosshair"></div>
+        <div class="pick-coord-display">
+          <span>ath: <span id="pickAth">0.00</span></span>
+          <span>atv: <span id="pickAtv">0.00</span></span>
+        </div>
+        <div class="pick-hint">点击画面任意位置创建热点 · ESC 取消</div>
+      </div>
+      <div id="hotspotDragOverlay" class="hotspot-drag-overlay" style="display:none;">
+        <div class="drag-hint">拖拽热点到目标位置 · ESC 取消</div>
+        <div id="dragCoordDisplay" class="pick-coord-display">
+          <span>ath: <span id="dragAth">0.00</span></span>
+          <span>atv: <span id="dragAtv">0.00</span></span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <aside class="control-panel">
+    <div class="panel-header">
+      <h3 id="panelTitle">视角控制</h3>
+      <div class="panel-desc" id="panelDesc">调整全景视角的各项参数</div>
+    </div>
+    <div class="panel-body">
+
+      <div class="panel-section active" id="section-view">
+        <div class="section-title">视野与视角</div>
+        <div class="section-content">
+          <div class="control-group">
+            <div class="control-label"><span>视野角度 (FOV)</span><span class="control-value" id="fovValue">75°</span></div>
+            <input type="range" id="fovSlider" min="30" max="150" value="75" step="1">
+            <div style="display:flex; justify-content:space-between; font-size:11px; color:rgba(255,255,255,0.4); margin-top:4px;">
+              <span>窄 30°</span><span>宽 150°</span>
+            </div>
+          </div>
+          <div class="control-group">
+            <div class="control-label"><span>水平视角 (hlookat)</span><span class="control-value" id="hlookatValue">0°</span></div>
+            <input type="range" id="hlookatSlider" min="-180" max="180" value="0" step="1">
+          </div>
+          <div class="control-group">
+            <div class="control-label"><span>垂直视角 (vlookat)</span><span class="control-value" id="vlookatValue">0°</span></div>
+            <input type="range" id="vlookatSlider" min="-90" max="90" value="0" step="1">
+          </div>
+          <div class="btn-group" style="margin-top:15px;">
+            <button class="ctrl-btn success" id="btnSetInitialView">📌 设为启动视角</button>
+            <button class="ctrl-btn" id="btnResetView">↺ 重置视角</button>
+          </div>
+        </div>
+        <div class="section-title" style="margin-top:25px;">视角限制</div>
+        <div class="section-content">
+          <div class="control-group">
+            <div class="control-label"><span>水平限制</span><span class="control-value" id="hLimitValue">自动</span></div>
+            <input type="range" id="hLimitSlider" min="0" max="360" value="0" step="1">
+          </div>
+          <div class="control-group">
+            <div class="control-label"><span>垂直限制</span><span class="control-value" id="vLimitValue">自动</span></div>
+            <input type="range" id="vLimitSlider" min="0" max="180" value="0" step="1">
+          </div>
+        </div>
+        <div class="section-title" style="margin-top:25px;">自动巡游</div>
+        <div class="section-content">
+          <div class="control-group">
+            <div class="control-label"><span>巡游速度</span><span class="control-value" id="speedValue">5</span></div>
+            <input type="range" id="speedSlider" min="0" max="20" value="5" step="0.5">
+          </div>
+          <div class="btn-group">
+            <button class="ctrl-btn success" id="btnStartAuto">▶ 开始巡游</button>
+            <button class="ctrl-btn danger" id="btnStopAuto">■ 停止巡游</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-section" id="section-scene">
+        <div class="section-title">场景列表</div>
+        <div class="section-content">
+          <div class="scene-search-wrapper">
+            <span class="scene-search-icon">🔍</span>
+            <input type="text" class="scene-search-input" id="sceneSearchInput" placeholder="搜索场景名称..." autocomplete="off">
+          </div>
+          <div class="scene-list" id="sceneList">
+            <div style="text-align:center; padding:20px; color: rgba(255,255,255,0.3);">正在加载场景...</div>
+          </div>
+          <div class="scene-search-count" id="sceneSearchCount" style="display:none;"></div>
+          <div class="info-card" style="margin-top: 12px;">
+            <strong>💡 操作提示：</strong> 拖拽场景项可调整顺序（保存后生效），点击可切换到该场景。
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-section" id="section-hotspot">
+        <div class="section-title">热点管理</div>
+        <div class="section-content">
+          <div class="info-card">
+            <strong>📍 使用说明：</strong> 通过顶部工具栏"添加热点"在当前视角创建，支持搜索、编辑和删除。
+          </div>
+          <div class="hotspot-search-wrapper" style="position:relative; margin:8px 0;">
+            <span class="scene-search-icon" style="position:absolute; left:10px; top:50%; transform:translateY(-50%); color:rgba(255,255,255,0.4); font-size:12px; pointer-events:none;">🔍</span>
+            <input type="text" class="scene-search-input" id="hotspotSearchInput" placeholder="搜索热点名称或目标场景...">
+          </div>
+          <div class="hotspot-list" id="hotspotList">
+            <div class="hotspot-empty">暂无热点，请通过"添加热点"按钮创建</div>
+          </div>
+          <div class="control-group" style="margin-top: 14px;">
+            <div class="control-label"><span>当前场景热点数</span><span class="control-value" id="hotspotCountValue">0</span></div>
+          </div>
+          <div class="btn-group">
+            <button class="ctrl-btn success" id="btnAddHotspotFromPanel">➕ 新建热点</button>
+            <button class="ctrl-btn" id="btnReloadHotspots">🔄 刷新列表</button>
+            <button class="ctrl-btn" id="btnDeleteDefaultHotspots">🧹 删除默认热点</button>
+            <button class="ctrl-btn danger" id="btnClearAllHotspots">🗑 清空所有热点</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-section" id="section-trajectory">
+        <div class="section-title">游览轨迹</div>
+        <div class="section-content">
+          <div class="info-card">
+            <strong>🗺️ 游览记录：</strong> 自动追踪场景切换和热点访问，记录访问顺序与停留时长。
+          </div>
+          <div class="trajectory-stats">
+            <div class="trajectory-stat-card">
+              <div class="trajectory-stat-value" id="trajVisitedCount">0</div>
+              <div class="trajectory-stat-label">已访问热点</div>
+            </div>
+            <div class="trajectory-stat-card">
+              <div class="trajectory-stat-value" id="trajTotalCount">0</div>
+              <div class="trajectory-stat-label">总热点数</div>
+            </div>
+            <div class="trajectory-stat-card">
+              <div class="trajectory-stat-value" id="trajSceneCount">0</div>
+              <div class="trajectory-stat-label">已访问场景</div>
+            </div>
+            <div class="trajectory-stat-card">
+              <div class="trajectory-stat-value" id="trajTotalTime">0s</div>
+              <div class="trajectory-stat-label">总游览时长</div>
+            </div>
+          </div>
+          <div class="control-group">
+            <div class="control-label"><span>游览进度</span><span class="control-value" id="trajProgressText">0%</span></div>
+            <div class="trajectory-progress-bar"><div class="trajectory-progress-fill" id="trajProgressFill" style="width:0%"></div></div>
+          </div>
+          <div class="control-group">
+            <div class="control-label"><span>访问历史</span></div>
+          </div>
+          <div class="trajectory-list" id="trajectoryList">
+            <div class="trajectory-empty">尚无游览记录，切换场景或点击热点后将自动记录</div>
+          </div>
+          <div class="btn-group" style="margin-top:10px;">
+            <button class="ctrl-btn" id="btnExportTrajectory">📤 导出轨迹</button>
+            <button class="ctrl-btn danger" id="btnClearTrajectory">🗑 清空记录</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-section" id="section-pano">
+        <div class="section-title">全景设置</div>
+        <div class="section-content">
+          <div class="control-group">
+            <div class="control-label"><span>全景类型</span></div>
+            <div class="pano-type-selector" id="panoTypeSelector">
+              <div class="pano-type-card active" data-type="sphere">
+                <div class="icon">🌐</div>
+                <div class="label">球体全景</div>
+              </div>
+              <div class="pano-type-card" data-type="cube">
+                <div class="icon">⬛</div>
+                <div class="label">立方体全景</div>
+              </div>
+              <div class="pano-type-card" data-type="flat">
+                <div class="icon">🖼️</div>
+                <div class="label">平面全景</div>
+              </div>
+            </div>
+          </div>
+          <div class="section-title">小行星开场</div>
+          <div class="section-content">
+            <div class="toggle-row">
+              <div><div class="toggle-label">启用小行星开场动画</div></div>
+              <label class="toggle-switch"><input type="checkbox" id="littlePlanetToggle"><span class="toggle-slider"></span></label>
+            </div>
+            <div class="info-card" style="margin-top:8px;">
+              <strong>💡 说明：</strong> 启用后进入漫游时将以小行星（littleplanet）视角开场，禁用则直接进入普通视角。切换立即生效并写入 tour.xml。
+            </div>
+          </div>
+          <div class="section-title">自动旋转</div>
+          <div class="section-content">
+            <div class="toggle-row">
+              <div><div class="toggle-label">启用自动旋转</div></div>
+              <label class="toggle-switch"><input type="checkbox" id="autoRotateToggle"><span class="toggle-slider"></span></label>
+            </div>
+            <div class="auto-rotate-group" id="autoRotateGroup" style="display:none;">
+              <div class="control-group">
+                <div class="control-label"><span>等待时间</span><span class="control-value" id="waitTimeValue">0.5秒</span></div>
+                <input type="range" id="waitTimeSlider" min="0" max="10" step="0.1" value="0.5">
+              </div>
+              <div class="control-group">
+                <div class="control-label"><span>旋转速度</span><span class="control-value" id="arSpeedValue">1.0</span></div>
+                <input type="range" id="arSpeedSlider" min="0.1" max="10" step="0.1" value="1.0">
+              </div>
+              <div class="control-group">
+                <div class="control-label"><span>目标FOV</span><span class="control-value" id="toFovValue">90°</span></div>
+                <input type="range" id="toFovSlider" min="30" max="150" step="1" value="90">
+              </div>
+              <div class="control-group">
+                <div class="control-label"><span>水平偏移</span><span class="control-value" id="horizonValue">0.0</span></div>
+                <input type="range" id="horizonSlider" min="-30" max="30" step="0.1" value="0">
+              </div>
+              <div class="btn-group">
+                <button class="ctrl-btn success" id="btnApplyAutoRotate">✓ 应用自动旋转</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-section" id="section-tour">
+        <div class="section-title">游览设置</div>
+        <div class="section-content">
+          <div class="section-title">场景自动切换</div>
+          <div class="section-content">
+            <div class="toggle-row">
+              <div><div class="toggle-label">启用自动场景切换</div></div>
+              <label class="toggle-switch"><input type="checkbox" id="autoSceneToggle"><span class="toggle-slider"></span></label>
+            </div>
+            <div class="control-group" id="autoSceneGroup" style="display:none;">
+              <div class="control-label"><span>场景切换间隔</span><span class="control-value" id="sceneIntervalValue">120秒</span></div>
+              <input type="range" id="sceneIntervalSlider" min="10" max="600" step="10" value="120">
+              <div class="btn-group" style="margin-top:8px;">
+                <button class="ctrl-btn success" id="btnApplyAutoScene">✓ 应用</button>
+              </div>
+            </div>
+          </div>
+          <div class="section-title">背景音乐</div>
+          <div class="section-content">
+            <div class="toggle-row">
+              <div><div class="toggle-label">启用背景音乐</div></div>
+              <label class="toggle-switch"><input type="checkbox" id="bgMusicToggle"><span class="toggle-slider"></span></label>
+            </div>
+            <div id="bgMusicGroup" style="display:none;">
+              <div class="input-group">
+                <label>背景音乐文件名（后端固定为 1.mp3）</label>
+                <input type="text" class="input-field" id="bgMusicFileName" placeholder="例如：1.mp3" value="1.mp3" readonly>
+              </div>
+              <input type="file" id="bgMusicFileInput" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac" style="display:none;">
+              <div class="btn-group" style="margin-bottom:10px;">
+                <button class="ctrl-btn success" id="btnUploadMusic">⬆ 上传音乐</button>
+                <button class="ctrl-btn" id="btnPlayMusic">▶ 试听</button>
+                <button class="ctrl-btn danger" id="btnStopMusic">■ 停止</button>
+              </div>
+              <div class="toggle-row">
+                <div><div class="toggle-label">循环播放</div></div>
+                <label class="toggle-switch"><input type="checkbox" id="bgMusicLoop" checked><span class="toggle-slider"></span></label>
+              </div>
+              <div class="btn-group" style="margin-top:10px;">
+                <button class="ctrl-btn success" id="btnApplyBgMusic">✓ 应用背景音乐</button>
+              </div>
+              <div class="info-card" style="margin-top:8px;">
+                <strong>💡 说明：</strong> 上传音乐文件后将被重命名为 1.mp3 并写入漫游目录；点击"应用背景音乐"将 soundinterface + playsound 写入 tour.xml。
+              </div>
+            </div>
+          </div>
+          <div class="section-title">游览路径</div>
+          <div class="section-content">
+            <div class="info-card">
+              <strong>💡 场景排序：</strong> 在"场景管理"中通过拖拽调整场景顺序，该顺序即为游览路径。
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-section" id="section-settings">
+        <div class="section-title">外观设置</div>
+        <div class="section-content">
+          <div class="control-group">
+            <div class="control-label"><span>选择皮肤</span></div>
+            <div class="btn-group" style="display:grid; grid-template-columns: repeat(2, 1fr); gap:8px;">
+              <button class="ctrl-btn skin-btn active" data-skin="default">默认皮肤</button>
+              <button class="ctrl-btn skin-btn" data-skin="flat_light">Flat Light</button>
+              <button class="ctrl-btn skin-btn" data-skin="glass">Glass 玻璃</button>
+              <button class="ctrl-btn skin-btn" data-skin="ultra_light">Ultra Light</button>
+              <button class="ctrl-btn skin-btn" data-skin="117">Design 117</button>
+              <button class="ctrl-btn skin-btn" data-skin="117round">117 Round</button>
+              <button class="ctrl-btn skin-btn" data-skin="black">Black 黑色</button>
+            </div>
+          </div>
+          <div class="section-title">UI元素显示</div>
+          <div class="section-content">
+            <div class="toggle-row">
+              <div><div class="toggle-label">显示工具栏</div></div>
+              <label class="toggle-switch"><input type="checkbox" id="toolbarToggle" checked><span class="toggle-slider"></span></label>
+            </div>
+            <div class="toggle-row">
+              <div><div class="toggle-label">显示场景缩略图</div></div>
+              <label class="toggle-switch"><input type="checkbox" id="thumbsToggle" checked><span class="toggle-slider"></span></label>
+            </div>
+            <div class="toggle-row">
+              <div><div class="toggle-label">显示标题信息</div></div>
+              <label class="toggle-switch"><input type="checkbox" id="titleToggle" checked><span class="toggle-slider"></span></label>
+            </div>
+          </div>
+          <div class="section-title">渲染质量</div>
+          <div class="section-content">
+            <div class="btn-group">
+              <button class="ctrl-btn quality-btn" data-quality="low">低质量</button>
+              <button class="ctrl-btn quality-btn active" data-quality="auto">自动</button>
+              <button class="ctrl-btn quality-btn" data-quality="high">高质量</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-section" id="section-help">
+        <div class="section-title">快速入门</div>
+        <div class="section-content">
+          <div class="help-content">
+            <p><strong>🖱️ 鼠标操作：</strong></p>
+            <p>• <em>左键拖拽</em>：旋转视角</p>
+            <p>• <em>滚轮</em>：缩放视野</p>
+            <p style="margin-top:12px;"><strong>⌨️ 快捷键：</strong></p>
+            <p>• <em>1-7</em>：快速切换功能面板</p>
+            <p>• <em>R</em>：重置视角</p>
+            <p>• <em>F</em>：全屏切换</p>
+            <p style="margin-top:12px;"><strong>🎯 操作步骤：</strong></p>
+            <p>1. 使用左侧导航选择功能模块</p>
+            <p>2. 在右侧面板调整参数</p>
+            <p>3. 通过顶部工具栏添加热点等</p>
+            <p>4. 点击"保存游览"保存所有更改</p>
+          </div>
+          <div class="section-title" style="margin-top:20px;">常见问题</div>
+          <div class="section-content">
+            <div class="help-content">
+              <p><strong style="color:var(--danger);">Q: 页面加载缓慢？</strong></p>
+              <p style="color:rgba(255,255,255,0.6);">A: 请检查网络连接，或在设置中降低渲染质量。</p>
+              <p style="margin-top:12px;"><strong style="color:var(--danger);">Q: 如何添加热点？</strong></p>
+              <p style="color:rgba(255,255,255,0.6);">A: 点击顶部"添加热点"按钮，当前视角中心将创建一个热点。</p>
+              <p style="margin-top:12px;"><strong style="color:var(--danger);">Q: 如何保存修改？</strong></p>
+              <p style="color:rgba(255,255,255,0.6);">A: 点击"保存游览"按钮，所有修改将写入 tour.xml 并自动备份。</p>
+              <p style="margin-top:12px;"><strong style="color:var(--danger);">Q: 热点修改后不生效？</strong></p>
+              <p style="color:rgba(255,255,255,0.6);">A: 点击"保存游览"后系统会自动重载页面，新配置即可生效。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </aside>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h4 id="modalTitle">确认操作</h4>
+    <div id="modalContent">确定要执行此操作吗？</div>
+    <div class="modal-actions">
+      <button class="ctrl-btn" id="modalCancel">取消</button>
+      <button class="ctrl-btn success" id="modalConfirm">确认</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="hotspotModal" style="z-index:10001;">
+  <div class="modal">
+    <h4 id="hotspotModalTitle">编辑热点</h4>
+    <div id="hotspotModalBody">
+      <div class="input-group">
+        <label>热点名称</label>
+        <input type="text" class="input-field" id="hsName" placeholder="输入热点名称">
+      </div>
+      <div class="input-group">
+        <label>热点类型</label>
+        <div class="hotspot-type-selector" id="hsTypeSelector">
+          <button type="button" class="hotspot-type-btn active" data-type="info">ℹ️信息</button>
+          <button type="button" class="hotspot-type-btn" data-type="nav">🚪跳转</button>
+          <button type="button" class="hotspot-type-btn" data-type="image">🖼图文</button>
+          <button type="button" class="hotspot-type-btn" data-type="video">▶️视频</button>
+          <button type="button" class="hotspot-type-btn" data-type="link">🔗链接</button>
+        </div>
+      </div>
+      <div class="input-group">
+        <label>目标场景</label>
+        <div class="scene-select" id="hsTargetSceneSelect">
+          <div class="scene-select-trigger">
+            <span class="scene-select-thumb" id="hsTargetThumb"></span>
+            <span class="scene-select-text" id="hsTargetText">— 选择场景 —</span>
+            <span class="scene-select-arrow">▾</span>
+          </div>
+          <div class="scene-select-dropdown" id="hsTargetDropdown" style="display:none;"></div>
+        </div>
+      </div>
+      <div class="input-group">
+        <label>水平坐标 (ath)</label>
+        <input type="number" class="input-field" id="hsAth" min="-180" max="180" step="0.1">
+      </div>
+      <div class="input-group">
+        <label>垂直坐标 (atv)</label>
+        <input type="number" class="input-field" id="hsAtv" min="-90" max="90" step="0.1">
+      </div>
+      <div class="input-group">
+        <label>热点图标</label>
+        <div class="icon-readonly-display" id="hsIconDisplay">
+          <img id="hsIconImg" alt="热点图标" style="width:32px;height:32px;object-fit:contain;">
+          <span class="icon-readonly-text">vtourskin_hotspot.png</span>
+        </div>
+      </div>
+      <div class="input-group">
+        <label>描述（可选）</label>
+        <input type="text" class="input-field" id="hsDesc" placeholder="热点描述信息">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="ctrl-btn danger" id="hsDeleteBtn">🗑 删除</button>
+      <button class="ctrl-btn" id="hsCancelBtn">取消</button>
+      <button class="ctrl-btn success" id="hsSaveBtn">✓ 保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="panoTypeModal" style="z-index:10001;">
+  <div class="modal">
+    <h4>编辑全景类型</h4>
+    <div class="pano-type-selector" id="panoTypeModalSelector">
+      <div class="pano-type-card active" data-type="sphere">
+        <div class="icon">🌐</div>
+        <div class="label">球体全景</div>
+      </div>
+      <div class="pano-type-card" data-type="cube">
+        <div class="icon">⬛</div>
+        <div class="label">立方体全景</div>
+      </div>
+      <div class="pano-type-card" data-type="flat">
+        <div class="icon">🖼️</div>
+        <div class="label">平面全景</div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="ctrl-btn" id="panoTypeCancelBtn">取消</button>
+      <button class="ctrl-btn success" id="panoTypeSaveBtn">✓ 应用</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="tourEditModal" style="z-index:10001;">
+  <div class="modal">
+    <h4>编辑游览设置</h4>
+    <div style="max-height:60vh; overflow-y:auto;">
+      <div class="toggle-row">
+        <div><div class="toggle-label">启用自动旋转</div></div>
+        <label class="toggle-switch"><input type="checkbox" id="tourAutoRotateToggle"><span class="toggle-slider"></span></label>
+      </div>
+      <div class="auto-rotate-group" id="tourAutoRotateGroup" style="display:none;">
+        <div class="control-group">
+          <div class="control-label"><span>等待时间</span><span class="control-value" id="tourWaitTimeValue">0.5秒</span></div>
+          <input type="range" id="tourWaitTimeSlider" min="0" max="10" step="0.1" value="0.5">
+        </div>
+        <div class="control-group">
+          <div class="control-label"><span>旋转速度</span><span class="control-value" id="tourArSpeedValue">1.0</span></div>
+          <input type="range" id="tourArSpeedSlider" min="0.1" max="10" step="0.1" value="1.0">
+        </div>
+        <div class="control-group">
+          <div class="control-label"><span>目标FOV</span><span class="control-value" id="tourToFovValue">90°</span></div>
+          <input type="range" id="tourToFovSlider" min="30" max="150" step="1" value="90">
+        </div>
+      </div>
+      <div class="toggle-row">
+        <div><div class="toggle-label">启用场景自动切换</div></div>
+        <label class="toggle-switch"><input type="checkbox" id="tourAutoSceneToggle"><span class="toggle-slider"></span></label>
+      </div>
+      <div class="control-group" id="tourAutoSceneGroup" style="display:none;">
+        <div class="control-label"><span>场景切换间隔</span><span class="control-value" id="tourSceneIntervalValue">120秒</span></div>
+        <input type="range" id="tourSceneIntervalSlider" min="10" max="600" step="10" value="120">
+      </div>
+      <div class="toggle-row">
+        <div><div class="toggle-label">显示工具栏</div></div>
+        <label class="toggle-switch"><input type="checkbox" id="tourToolbarToggle" checked><span class="toggle-slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div><div class="toggle-label">显示场景缩略图</div></div>
+        <label class="toggle-switch"><input type="checkbox" id="tourThumbsToggle" checked><span class="toggle-slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div><div class="toggle-label">显示标题信息</div></div>
+        <label class="toggle-switch"><input type="checkbox" id="tourTitleToggle" checked><span class="toggle-slider"></span></label>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="ctrl-btn" id="tourCancelBtn">取消</button>
+      <button class="ctrl-btn success" id="tourSaveBtn">✓ 应用</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  var state = {
+    tourUrl: null,
+    krpanoReady: false,
+    scenes: [],
+    currentScene: null,
+    hotspots: [],
+    selectedHotspot: null,
+    isSaving: false,
+    saveTimer: null,
+    viewParams: { fov: 75, hlookat: 0, vlookat: 0 },
+    editMode: false,
+    pickMode: false,
+    dragMode: false,
+    dragging: false,
+    pickHotspotId: null,
+    dragHotspotId: null,
+    dragStartX: 0,
+    dragStartY: 0,
+    pendingViewUpdate: null,
+    pendingIcon: null,
+    pendingTargetScene: '',
+    iconLibrary: null,
+    iconPickerRendered: 0,
+    settings: {
+      skin: 'default', toolbar: true, thumbs: true, title: true,
+      autoRotateEnabled: false, autoRotateWaitTime: 0.5, autoRotateSpeed: 1.0,
+      autoRotateAccel: 1.0, autoRotateToFov: 90, autoRotateHorizon: 0,
+      autoSceneEnabled: false, autoSceneInterval: 120,
+      bgMusicEnabled: false, bgMusicFileName: '1.mp3', bgMusicLoop: true
+    }
+  };
+
+  var frame = document.getElementById('tourFrame');
+  var loadingOverlay = document.getElementById('loadingOverlay');
+  var errorOverlay = document.getElementById('errorOverlay');
+  var emptyOverlay = document.getElementById('emptyOverlay');
+  var statusText = document.getElementById('statusText');
+  var statusDot = document.getElementById('statusDot');
+
+  var api = {
+    send: function(action, params) {
+      if (!frame.contentWindow) return null;
+      var msgId = Date.now() + '_' + Math.random().toString(36).substr(2);
+      frame.contentWindow.postMessage({
+        id: msgId, action: action, params: params || {}
+      }, '*');
+      return msgId;
+    },
+    request: function(action, params, timeout) {
+      timeout = timeout || 5000;
+      return new Promise(function(resolve, reject) {
+        var msgId = api.send(action, params);
+        if (!msgId) { reject(new Error('iframe未就绪')); return; }
+        var handler = function(e) {
+          if (!e.data || !e.data.source) return;
+          if (e.data.source !== 'krpano-tour') return;
+          var data = e.data.data || e.data;
+          if (data && data.id === msgId) {
+            window.removeEventListener('message', handler);
+            clearTimeout(timer);
+            if (data.success === false) reject(new Error(data.error || '操作失败'));
+            else resolve(data);
+          }
+        };
+        var timer = setTimeout(function() {
+          window.removeEventListener('message', handler);
+          reject(new Error('操作超时'));
+        }, timeout);
+        window.addEventListener('message', handler);
+      });
+    }
+  };
+
+  // 统一的 fetch JSON 辅助函数：
+  // 1. 区分 HTTP 状态码，401 自动跳登录
+  // 2. 检测响应 Content-Type，非 JSON 时给出明确错误（避免 r.json() 抛 "Unexpected token '<'"）
+  // 3. 网络层失败（fetch reject）保留原始 message
+  // 4. 返回的 body 上附加 _httpStatus 供调用方判断
+  function fetchJson(url, options) {
+    return fetch(url, options).then(function(r) {
+      var ct = r.headers.get('content-type') || '';
+      if (ct.indexOf('application/json') >= 0) {
+        return r.json().then(function(body) {
+          if (body && typeof body === 'object') body._httpStatus = r.status;
+          // 401 未登录：自动跳转登录页（保留当前 URL 以便登录后回跳）
+          if (r.status === 401 && body && body.errorCode === 'UNAUTHORIZED') {
+            try { sessionStorage.setItem('VRPANO_login_redirect', window.location.pathname + window.location.search); } catch (e) {}
+            showToast('登录已过期，正在跳转登录页...', 'warning');
+            setTimeout(function() { window.location.href = '/Login'; }, 1200);
+          }
+          return body;
+        });
+      }
+      // 非 JSON 响应（理论不应发生，AuthInterceptor/GlobalExceptionHandler 已对 /api/** 返回 JSON）
+      // 兜底：读取前 200 字符作为预览，给出明确诊断
+      return r.text().then(function(txt) {
+        var preview = (txt || '').substring(0, 200).replace(/\s+/g, ' ');
+        return {
+          success: false,
+          message: '服务器返回非JSON响应(HTTP ' + r.status + ')：' + preview,
+          errorCode: 'NON_JSON_RESPONSE',
+          _httpStatus: r.status,
+          _bodyPreview: preview
+        };
+      });
+    }).catch(function(err) {
+      // fetch 本身失败（网络中断/DNS 解析失败/CORS 拦截）
+      throw new Error('网络请求失败：' + (err && err.message ? err.message : err));
+    });
+  }
+
+  function postJson(url, payload) {
+    return fetchJson(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+  }
+
+  var backend = {
+    saveTour: function(data) {
+      return postJson('/api/eidit/save-tour', data);
+    },
+    // 获取当前 tour.xml 内容（用于"保存游览"按钮的 content 参数）
+    getConfig: function(tourUrl) {
+      return fetch('/api/eidit/get-config?tourUrl=' + encodeURIComponent(tourUrl))
+        .then(function(r) { return r.json(); });
+    },
+    openFolder: function(tourUrl) {
+      return fetch('/api/eidit/open-folder', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tourUrl: tourUrl })
+      }).then(function(r) { return r.json(); });
+    },
+    addHotspot: function(tourUrl, hotspot) {
+      // 扁平化：后端 add-hotspot 直接读 body 顶层 id/sceneId/type/ath/atv 等字段
+      // （非 hotspot 嵌套对象），与 update-hotspot/delete-hotspot 保持一致。
+      // 若嵌套发送 {tourUrl, hotspot:{...}}，后端 getMapStr(body,"type") 返回 null
+      // 导致 validateHotspots 抛 "type非法: null"。
+      // tourUrl 放最后赋值，避免被 hotspot 同名字段覆盖。
+      var payload = Object.assign({}, hotspot || {}, { tourUrl: tourUrl });
+      return postJson('/api/eidit/add-hotspot', payload);
+    },
+    // 注意：后端 update-hotspot/delete-hotspot 读取顶层 `id` 字段（非 hotspotId），
+    // 且 update-hotspot 的 sceneId/targetScene/scene 等也读顶层（非 updates 嵌套）。
+    // 因此这里把 hotspotId 与 updates 扁平化到顶层，避免字段名不匹配导致"缺少热点ID"。
+    updateHotspot: function(tourUrl, hotspotId, updates) {
+      var payload = Object.assign({ tourUrl: tourUrl, id: hotspotId }, updates || {});
+      return fetch('/api/eidit/update-hotspot', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      }).then(function(r) { return r.json(); });
+    },
+    deleteHotspot: function(tourUrl, hotspotId) {
+      return fetch('/api/eidit/delete-hotspot', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tourUrl: tourUrl, id: hotspotId })
+      }).then(function(r) { return r.json(); });
+    },
+    // 清空所有热点（含 krpano 默认热点和用户热点），持久化到 tour.xml
+    clearHotspots: function(tourUrl) {
+      return postJson('/api/eidit/clear-hotspots', { tourUrl: tourUrl });
+    },
+    // 只删除默认热点（无 hs_id 属性的 krpano 自动生成热点），保留用户自定义热点
+    deleteDefaultHotspots: function(tourUrl) {
+      return postJson('/api/eidit/delete-default-hotspots', { tourUrl: tourUrl });
+    },
+    setInitialView: function(tourUrl, view) {
+      return fetch('/api/eidit/set-initial-view', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tourUrl: tourUrl, hlookat: view.hlookat, vlookat: view.vlookat, fov: view.fov })
+      }).then(function(r) { return r.json(); });
+    },
+    setPanoType: function(tourUrl, panoType) {
+      return fetch('/api/eidit/set-pano-type', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tourUrl: tourUrl, panoType: panoType })
+      }).then(function(r) { return r.json(); });
+    },
+    saveTourSettings: function(tourUrl, settings) {
+      return fetch('/api/eidit/save-tour-settings', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tourUrl: tourUrl, settings: settings })
+      }).then(function(r) { return r.json(); });
+    },
+    syncTourHtml: function(tourUrl) {
+      return fetch('/api/eidit/sync-tour-html', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tourUrl: tourUrl })
+      }).then(function(r) { return r.json(); });
+    },
+    // 小行星开场：获取当前 littleplanetintro 值
+    getLittlePlanet: function(tourUrl) {
+      return fetch('/api/eidit/littleplanet?tourUrl=' + encodeURIComponent(tourUrl))
+        .then(function(r) { return r.json(); });
+    },
+    // 小行星开场：设置 littleplanetintro 值（true/false）
+    setLittlePlanet: function(tourUrl, value) {
+      return fetch('/api/eidit/littleplanet', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tourUrl: tourUrl, value: value })
+      }).then(function(r) { return r.json(); });
+    },
+    // 上传背景音乐文件（后端会重命名为 1.mp3）
+    uploadMusic: function(tourUrl, file, kind) {
+      var formData = new FormData();
+      formData.append('file', file);
+      formData.append('tourUrl', tourUrl);
+      formData.append('kind', kind || 'bg');
+      return fetch('/api/eidit/upload-music', {
+        method: 'POST', body: formData
+      }).then(function(r) { return r.json(); });
+    },
+    // 列出已上传的音乐文件
+    listMusic: function(tourUrl) {
+      return fetch('/api/eidit/list-music?tourUrl=' + encodeURIComponent(tourUrl))
+        .then(function(r) { return r.json(); });
+    },
+    // 列出 tour.xml 中所有 scene 下的完整热点列表（跨所有 scene，带 sceneId/icon/description 等扩展字段）
+    listHotspots: function(tourUrl) {
+      return fetchJson('/api/eidit/list-hotspots?tourUrl=' + encodeURIComponent(tourUrl));
+    }
+  };
+
+  function getQueryParam(name) {
+    var params = new URLSearchParams(window.location.search);
+    return params.get(name);
+  }
+
+  function resolveTourAssetUrl(path) {
+    if (!path) return '';
+    if (/^(https?:|data:|blob:|\/\/)/i.test(path)) return path;
+    if (path.charAt(0) === '/') return encodeURI(path);
+    if (state.tourUrl) {
+      // 关键修复：先通过 normalizeTourUrl 去除 state.tourUrl 中已有的 /VRimage/ 或 VRimage/ 前缀，
+      // 否则 base 会包含 "VRimage/" 导致最终路径变成 /VRimage/VRimage/... 重复前缀，缩略图 404
+      var normalized = normalizeTourUrl(state.tourUrl);
+      var raw = normalized.replace(/[?#].*$/, '');
+      var lastSlashIdx = raw.lastIndexOf('/');
+      var lastPart = lastSlashIdx >= 0 ? raw.substring(lastSlashIdx + 1) : raw;
+      var looksLikeFile = /\.(html?|xhtml|xml|jsp|php)$/i.test(lastPart) ||
+        (lastPart.indexOf('.') > 0 && !/[\\/:*?"<>|]/.test(lastPart));
+      var base;
+      if (looksLikeFile) {
+        base = lastSlashIdx >= 0 ? raw.substring(0, lastSlashIdx + 1) : '';
+      } else {
+        base = lastSlashIdx === raw.length - 1 ? raw : raw + '/';
+      }
+      // 所有漫游资源都在 /VRimage/ 下，需要添加前缀
+      return '/VRimage/' + encodeURI(base + path);
+    }
+    return encodeURI(path);
+  }
+
+  // 缩略图加载失败的统一处理：替换为占位图，避免 broken image 图标
+  // 用法：onerror="onThumbError(this)"
+  function onThumbError(img) {
+    // 防止 onerror 循环触发（占位图加载失败时）
+    img.onerror = null;
+    var parent = img.parentElement;
+    if (parent) {
+      parent.classList.add('thumb-fallback');
+      parent.textContent = '🏞️';
+    }
+    img.style.display = 'none';
+  }
+
+  // 生成缩略图 HTML（统一处理有图/无图/onerror）
+  // cssClass: 缩略图容器 class（如 'scene-thumb' 或 'scene-select-thumb'）
+  // altText: img 的 alt 属性
+  function buildThumbHtml(scene, cssClass, altText) {
+    var alt = altText || scene.title || scene.name || '';
+    if (scene.thumbUrl) {
+      var src = resolveTourAssetUrl(scene.thumbUrl);
+      return '<div class="' + cssClass + '"><img src="' + src + '" alt="' + alt.replace(/"/g, '&quot;') + '" onerror="onThumbError(this)"></div>';
+    }
+    return '<div class="' + cssClass + ' thumb-fallback">🏞️</div>';
+  }
+
+  // 生成缩略图内部 HTML（用于已存在容器内，如 span.scene-select-thumb）
+  function buildThumbInnerHtml(scene) {
+    if (scene.thumbUrl) {
+      var src = resolveTourAssetUrl(scene.thumbUrl);
+      return '<img src="' + src + '" alt="' + (scene.title || scene.name || '').replace(/"/g, '&quot;') + '" onerror="onThumbError(this)">';
+    }
+    return '🏞️';
+  }
+
+  function showToast(message, type) {
+    type = type || 'info';
+    var container = document.getElementById('toastContainer');
+    var toast = document.createElement('div');
+    toast.className = 'toast ' + type;
+    var icons = { success: '✓', error: '✕', info: 'ℹ', warning: '⚠' };
+    toast.innerHTML = '<span>' + (icons[type] || 'ℹ') + '</span><span>' + message + '</span>';
+    container.appendChild(toast);
+    setTimeout(function() {
+      toast.style.opacity = '0';
+      toast.style.transform = 'translateX(100%)';
+      toast.style.transition = 'all 0.3s ease';
+      setTimeout(function() { toast.remove(); }, 300);
+    }, 3000);
+  }
+
+  function showLoadingToast(message) {
+    var container = document.getElementById('toastContainer');
+    var toast = document.createElement('div');
+    toast.className = 'toast info';
+    toast.innerHTML = '<span class="btn-spinner"></span><span>' + message + '</span>';
+    container.appendChild(toast);
+    return toast;
+  }
+
+  function showModal(title, content, onConfirm) {
+    var overlay = document.getElementById('modalOverlay');
+    document.getElementById('modalTitle').textContent = title;
+    document.getElementById('modalContent').innerHTML = content;
+    overlay.classList.add('show');
+    var confirmBtn = document.getElementById('modalConfirm');
+    var cancelBtn = document.getElementById('modalCancel');
+    var closeHandler = function() {
+      overlay.classList.remove('show');
+      confirmBtn.removeEventListener('click', confirmHandler);
+      cancelBtn.removeEventListener('click', closeHandler);
+    };
+    var confirmHandler = function() { closeHandler(); if (onConfirm) onConfirm(); };
+    confirmBtn.addEventListener('click', confirmHandler);
+    cancelBtn.addEventListener('click', closeHandler);
+  }
+
+  function debounce(fn, delay) {
+    var timer = null;
+    return function() {
+      var args = arguments;
+      var self = this;
+      clearTimeout(timer);
+      timer = setTimeout(function() { fn.apply(self, args); }, delay);
+    };
+  }
+
+  function findHotspotById(id) {
+    return state.hotspots.find(function(h) { return h.id === id; });
+  }
+
+  function setStatus(text) {
+    statusText.textContent = text;
+  }
+
+  function normalizeTourUrl(tourUrl) {
+    if (!tourUrl) return '';
+    var url = tourUrl.replace(/[?#].*$/, '');
+    // 去除已有的 /VRimage/ 或 VRimage/ 前缀，避免重复拼接
+    url = url.replace(/^\/?VRimage\//, '');
+    if (!/\.html$/i.test(url)) {
+      url = url.replace(/\/?$/, '/') + 'tour.html';
+    }
+    return url;
+  }
+
+  function loadTourHtml(tourUrl) {
+    if (!tourUrl) {
+      emptyOverlay.classList.add('show');
+      loadingOverlay.classList.add('hidden');
+      return;
+    }
+    var normalizedUrl = normalizeTourUrl(tourUrl);
+    state.tourUrl = tourUrl;
+    document.getElementById('projectSubtitle').textContent = tourUrl;
+    loadingOverlay.classList.remove('hidden');
+    errorOverlay.classList.remove('show');
+    emptyOverlay.classList.remove('show');
+    setStatus('加载中...');
+    var url = '/VRimage/' + normalizedUrl;
+    if (!/[?&]_t=/.test(url)) {
+      url += (url.indexOf('?') >= 0 ? '&' : '?') + '_t=' + Date.now();
+    }
+    frame.src = url;
+  }
+
+  function refreshTour() {
+    if (!state.tourUrl) return;
+    loadTourHtml(state.tourUrl);
+  }
+
+  function switchSection(section) {
+    var navBtns = document.querySelectorAll('.nav-btn');
+    navBtns.forEach(function(btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-section') === section);
+    });
+    var sections = document.querySelectorAll('.panel-section');
+    sections.forEach(function(s) { s.classList.toggle('active', s.id === 'section-' + section); });
+    var meta = {
+      view: { title: '视角控制', desc: '调整全景视角的各项参数' },
+      scene: { title: '场景管理', desc: '管理场景列表与切换' },
+      hotspot: { title: '热点管理', desc: '添加、编辑、删除热点' },
+      trajectory: { title: '游览轨迹', desc: '查看热点访问记录与游览统计' },
+      pano: { title: '全景设置', desc: '全景类型与自动旋转设置' },
+      tour: { title: '游览设置', desc: '自动场景与背景音乐设置' },
+      settings: { title: '设置', desc: '皮肤选择与UI显示控制' },
+      help: { title: '帮助', desc: '使用指南与常见问题' }
+    };
+    var m = meta[section] || meta.view;
+    document.getElementById('panelTitle').textContent = m.title;
+    document.getElementById('panelDesc').textContent = m.desc;
+  }
+
+  function updateViewUI() {
+    document.getElementById('fovValue').textContent = state.viewParams.fov + '°';
+    document.getElementById('fovSlider').value = state.viewParams.fov;
+    document.getElementById('hlookatValue').textContent = state.viewParams.hlookat.toFixed(1) + '°';
+    document.getElementById('hlookatSlider').value = Math.round(state.viewParams.hlookat);
+    document.getElementById('vlookatValue').textContent = state.viewParams.vlookat.toFixed(1) + '°';
+    document.getElementById('vlookatSlider').value = Math.round(state.viewParams.vlookat);
+  }
+
+  function updateScenesUI(filterText) {
+    var list = document.getElementById('sceneList');
+    var keyword = (filterText !== undefined ? filterText : '').trim().toLowerCase();
+    var filtered = state.scenes;
+    if (keyword) {
+      filtered = state.scenes.filter(function(s) {
+        return (s.name || '').toLowerCase().indexOf(keyword) >= 0 ||
+               (s.title || '').toLowerCase().indexOf(keyword) >= 0;
+      });
+    }
+    list.innerHTML = '';
+    if (filtered.length === 0) {
+      list.innerHTML = '<div style="text-align:center; padding:20px; color: rgba(255,255,255,0.3);">未找到匹配场景</div>';
+      document.getElementById('sceneSearchCount').textContent = '';
+      document.getElementById('sceneSearchCount').style.display = 'none';
+      return;
+    }
+    document.getElementById('sceneSearchCount').textContent = '共 ' + filtered.length + ' 个场景' + (keyword ? ' (筛选自 ' + state.scenes.length + ')' : '');
+    document.getElementById('sceneSearchCount').style.display = 'block';
+    filtered.forEach(function(scene) {
+      var item = document.createElement('div');
+      item.className = 'scene-item';
+      item.setAttribute('draggable', 'true');
+      item.setAttribute('data-scene-name', scene.name);
+      if (scene.name === state.currentScene) item.classList.add('current');
+      var displayName = scene.title || scene.name;
+      var thumbHtml = buildThumbHtml(scene, 'scene-thumb', displayName);
+      item.innerHTML =
+        '<span class="scene-drag-handle">⠿</span>' +
+        thumbHtml +
+        '<div class="scene-info">' +
+          '<div class="scene-name-row" style="display:flex;align-items:center;gap:6px;">' +
+          '<span class="scene-name">' + displayName + '</span>' +
+          '<span class="scene-badge">#' + (state.scenes.indexOf(scene) + 1) + '</span>' +
+          '</div>' +
+          '<span class="scene-status">' + (scene.name === state.currentScene ? '当前场景' : scene.name) + '</span>' +
+          '</div>';
+      item.addEventListener('click', function() {
+        api.send('loadScene', { sceneName: scene.name });
+      });
+      item.addEventListener('dragstart', function(e) {
+        item.classList.add('dragging');
+        e.dataTransfer.setData('text/plain', scene.name);
+      });
+      item.addEventListener('dragend', function() {
+        item.classList.remove('dragging');
+        document.querySelectorAll('.scene-item.drag-over').forEach(function(el) { el.classList.remove('drag-over'); });
+      });
+      item.addEventListener('dragover', function(e) {
+        e.preventDefault();
+        item.classList.add('drag-over');
+      });
+      item.addEventListener('dragleave', function() { item.classList.remove('drag-over'); });
+      item.addEventListener('drop', function(e) {
+        e.preventDefault();
+        item.classList.remove('drag-over');
+        var srcName = e.dataTransfer.getData('text/plain');
+        if (!srcName || srcName === scene.name) return;
+        var srcIdx = -1, tgtIdx = -1;
+        state.scenes.forEach(function(s, i) {
+          if (s.name === srcName) srcIdx = i;
+          if (s.name === scene.name) tgtIdx = i;
+        });
+        if (srcIdx >= 0 && tgtIdx >= 0) {
+          var moved = state.scenes.splice(srcIdx, 1)[0];
+          state.scenes.splice(tgtIdx, 0, moved);
+          updateScenesUI();
+          showToast('场景顺序已调整（保存后生效）', 'info');
+        }
+      });
+      list.appendChild(item);
+    });
+  }
+
+  function updateHotspotList(filterText) {
+    var list = document.getElementById('hotspotList');
+    var keyword = (filterText || '').trim().toLowerCase();
+    var filtered = state.hotspots;
+    if (keyword) {
+      filtered = state.hotspots.filter(function(h) {
+        return (h.name || '').toLowerCase().indexOf(keyword) >= 0 ||
+               (h.targetScene || '').toLowerCase().indexOf(keyword) >= 0 ||
+               (h.title || '').toLowerCase().indexOf(keyword) >= 0;
+      });
+    }
+    list.innerHTML = '';
+    if (filtered.length === 0) {
+      list.innerHTML = '<div class="hotspot-empty">' + (keyword ? '未找到匹配热点' : '暂无热点，请通过"添加热点"按钮创建') + '</div>';
+    } else {
+      filtered.forEach(function(hs) {
+        var item = document.createElement('div');
+        item.className = 'hotspot-list-item';
+        if (state.selectedHotspot && state.selectedHotspot.id === hs.id) item.classList.add('selected');
+        var typeLabels = { info: '信息', nav: '跳转', image: '图文', video: '视频', link: '链接' };
+        var displayName = hs.title || hs.name || hs.id;
+        item.innerHTML =
+          '<div class="hotspot-list-item-icon"><img src="' + resolveTourAssetUrl('skin/vtourskin_hotspot.png') + '" alt="hotspot" style="width:24px;height:24px;object-fit:contain;" onerror="this.style.opacity=0.3"></div>' +
+          '<div class="hotspot-list-item-info">' +
+            '<div class="hotspot-list-item-name">' + displayName + ' <span class="hotspot-type-badge type-' + (hs.type || 'info') + '">' + (typeLabels[hs.type] || '信息') + '</span></div>' +
+            '<div class="hotspot-list-item-target">目标: ' + (hs.targetScene || '未设置') + ' | ath:' + (hs.ath || 0).toFixed(1) + ' atv:' + (hs.atv || 0).toFixed(1) + '</div>' +
+          '</div>' +
+          '<div class="hotspot-list-item-actions">' +
+            '<button title="定位" data-action="locate" data-id="' + hs.id + '">🎯</button>' +
+            '<button title="编辑" data-action="edit" data-id="' + hs.id + '">✏️</button>' +
+            '<button title="删除" class="danger" data-action="delete" data-id="' + hs.id + '">🗑</button>' +
+          '</div>';
+        item.addEventListener('click', function(e) {
+          var actionBtn = e.target.closest('button');
+          if (actionBtn) {
+            var action = actionBtn.getAttribute('data-action');
+            var id = actionBtn.getAttribute('data-id');
+            if (action === 'locate') locateHotspot(id);
+            else if (action === 'edit') { state.selectedHotspot = findHotspotById(id); openHotspotModal(state.selectedHotspot); }
+            else if (action === 'delete') deleteHotspot(id);
+            return;
+          }
+          state.selectedHotspot = hs;
+          updateHotspotList(document.getElementById('hotspotSearchInput').value);
+        });
+        // 增强渲染：添加热点状态徽章
+        enhanceHotspotListItem(item, hs);
+        list.appendChild(item);
+      });
+    }
+    document.getElementById('hotspotCountValue').textContent = state.hotspots.length;
+  }
+
+  function getHotspotTargetScenes() {
+    var dropdown = document.getElementById('hsTargetDropdown');
+    dropdown.innerHTML = '';
+    var currentTarget = state.pendingTargetScene || '';
+    state.scenes.forEach(function(scene) {
+      var opt = document.createElement('div');
+      opt.className = 'scene-select-option' + (scene.name === currentTarget ? ' selected' : '');
+      opt.setAttribute('data-scene-name', scene.name);
+      opt.innerHTML = '<span class="scene-select-thumb">' + buildThumbInnerHtml(scene) + '</span>' +
+                      '<span class="scene-select-label">' + (scene.title || scene.name) + '</span>';
+      opt.addEventListener('click', function() {
+        // 选中场景：更新 trigger 缩略图 + 文本 + 选中态
+        state.pendingTargetScene = scene.name;
+        document.getElementById('hsTargetThumb').innerHTML = buildThumbInnerHtml(scene);
+        document.getElementById('hsTargetText').textContent = scene.title || scene.name;
+        dropdown.querySelectorAll('.scene-select-option').forEach(function(o) { o.classList.remove('selected'); });
+        opt.classList.add('selected');
+        document.getElementById('hsTargetSceneSelect').classList.remove('open');
+        dropdown.style.display = 'none';
+      });
+      dropdown.appendChild(opt);
+    });
+  }
+
+  // ===== 热点添加：拾取模式 =====
+  function startHotspotPickMode() {
+    var overlay = document.getElementById('hotspotPickOverlay');
+    var dragOverlay = document.getElementById('hotspotDragOverlay');
+    dragOverlay.style.display = 'none';
+    overlay.style.display = 'block';
+    // 先让浏览器布局，再添加 active 类（触发过渡动画）
+    requestAnimationFrame(function() {
+      overlay.classList.add('active');
+    });
+    state.pickMode = true;
+    state.pickHotspotId = null;
+    showToast('拾取模式：点击画面创建热点，ESC 取消', 'info');
+  }
+
+  function cancelHotspotPickMode() {
+    var overlay = document.getElementById('hotspotPickOverlay');
+    overlay.classList.remove('active');
+    setTimeout(function() { overlay.style.display = 'none'; }, 200);
+    state.pickMode = false;
+    state.pickHotspotId = null;
+  }
+
+  // ===== 热点拖拽：编辑模式 =====
+  function startHotspotDragMode() {
+    var overlay = document.getElementById('hotspotDragOverlay');
+    var pickOverlay = document.getElementById('hotspotPickOverlay');
+    pickOverlay.style.display = 'none';
+    overlay.style.display = 'block';
+    requestAnimationFrame(function() {
+      overlay.classList.add('active');
+    });
+    state.dragMode = true;
+    state.dragHotspotId = null;
+    showToast('拖拽模式：点击热点并拖拽到目标位置，ESC 取消', 'info');
+  }
+
+  function cancelHotspotDragMode() {
+    var overlay = document.getElementById('hotspotDragOverlay');
+    overlay.classList.remove('active');
+    setTimeout(function() { overlay.style.display = 'none'; }, 200);
+    state.dragMode = false;
+    state.dragHotspotId = null;
+  }
+
+  // 将屏幕坐标转换为 krpano 球面坐标（通过 postMessage 桥）
+  function screenToSphere(screenX, screenY) {
+    var frameRect = document.getElementById('tourFrame').getBoundingClientRect();
+    // 相对于 iframe 的坐标
+    var relX = screenX - frameRect.left;
+    var relY = screenY - frameRect.top;
+    // 边界安全处理
+    relX = Math.max(0, Math.min(frameRect.width, relX));
+    relY = Math.max(0, Math.min(frameRect.height, relY));
+    return api.request('screenToSphere', { x: relX, y: relY }, 3000).then(function(sph) {
+      // 兼容 tour-template 不同返回结构
+      if (!sph) return getCurrentViewFallback();
+      if (sph.ath === undefined || isNaN(parseFloat(sph.ath))) {
+        if (sph.data && sph.data.ath !== undefined) {
+          return {
+            ath: parseFloat(sph.data.ath),
+            atv: parseFloat(sph.data.atv !== undefined ? sph.data.atv : 0),
+            hlookat: parseFloat(sph.data.ath),
+            vlookat: parseFloat(sph.data.atv !== undefined ? sph.data.atv : 0)
+          };
+        }
+        return getCurrentViewFallback();
+      }
+      return {
+        ath: parseFloat(sph.ath),
+        atv: parseFloat(sph.atv !== undefined ? sph.atv : 0),
+        hlookat: parseFloat(sph.ath),
+        vlookat: parseFloat(sph.atv !== undefined ? sph.atv : 0)
+      };
+    }).catch(function() {
+      return getCurrentViewFallback();
+    });
+  }
+
+  function getCurrentViewFallback() {
+    // 兜底：使用当前视角中央位置
+    var fv = state.viewParams || { hlookat: 0, vlookat: 0 };
+    return {
+      ath: parseFloat(fv.hlookat) || 0,
+      atv: parseFloat(fv.vlookat) || 0,
+      hlookat: parseFloat(fv.hlookat) || 0,
+      vlookat: parseFloat(fv.vlookat) || 0,
+      fallback: true
+    };
+  }
+
+  function addHotspotAtCurrentView() {
+    startHotspotPickMode();
+  }
+
+  function toggleEditMode() {
+    if (state.editMode) {
+      state.editMode = false;
+      cancelHotspotDragMode();
+      cancelHotspotPickMode();
+      api.send('disableHotspotEdit', {});
+      var btn = document.getElementById('btnEditHotspot');
+      btn.textContent = '✏️ 编辑热点';
+      showToast('已退出编辑模式', 'info');
+    } else {
+      state.editMode = true;
+      api.send('enableHotspotEdit', {});
+      var btn = document.getElementById('btnEditHotspot');
+      btn.textContent = '✓ 退出编辑';
+      startHotspotDragMode();
+    }
+  }
+
+  function openHotspotModal(hotspot) {
+    state.selectedHotspot = hotspot || null;
+    var modal = document.getElementById('hotspotModal');
+    document.getElementById('hotspotModalTitle').textContent = hotspot && hotspot.id ? '编辑热点' : '添加热点';
+    document.getElementById('hsDeleteBtn').style.display = (hotspot && hotspot.id) ? 'inline-flex' : 'none';
+    document.getElementById('hsName').value = hotspot ? (hotspot.title || hotspot.name || '') : '';
+    document.getElementById('hsAth').value = hotspot ? (hotspot.ath || 0).toFixed(2) : '0';
+    document.getElementById('hsAtv').value = hotspot ? (hotspot.atv || 0).toFixed(2) : '0';
+    document.getElementById('hsDesc').value = hotspot ? (hotspot.description || hotspot.userDesc || '') : '';
+    var typeSelector = document.getElementById('hsTypeSelector');
+    typeSelector.querySelectorAll('.hotspot-type-btn').forEach(function(btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-type') === (hotspot ? hotspot.type : 'info'));
+    });
+    // krpano tools 风格：单一图标 vtourskin_hotspot.png，无选择器
+    state.pendingIcon = 'hotspot';
+    var iconImg = document.getElementById('hsIconImg');
+    if (iconImg) {
+      iconImg.src = resolveTourAssetUrl('skin/vtourskin_hotspot.png');
+      iconImg.onerror = function() { this.style.opacity = 0.3; };
+    }
+    // 目标场景：回显已选场景的缩略图与名称
+    state.pendingTargetScene = (hotspot && hotspot.targetScene) ? hotspot.targetScene : '';
+    var targetText = state.pendingTargetScene ? (function() {
+      for (var i = 0; i < state.scenes.length; i++) {
+        if (state.scenes[i].name === state.pendingTargetScene) return state.scenes[i].title || state.pendingTargetScene;
+      }
+      return state.pendingTargetScene;
+    })() : '— 选择场景 —';
+    document.getElementById('hsTargetText').textContent = targetText;
+    // 回显目标场景缩略图（无 targetScene 时使用占位图标）
+    var targetSceneObj = null;
+    if (state.pendingTargetScene) {
+      for (var j = 0; j < state.scenes.length; j++) {
+        if (state.scenes[j].name === state.pendingTargetScene) { targetSceneObj = state.scenes[j]; break; }
+      }
+    }
+    document.getElementById('hsTargetThumb').innerHTML = targetSceneObj ? buildThumbInnerHtml(targetSceneObj) : '🏞️';
+    getHotspotTargetScenes();
+    modal.classList.add('show');
+  }
+
+  function closeHotspotModal() {
+    document.getElementById('hotspotModal').classList.remove('show');
+    state.selectedHotspot = null;
+    state.pendingIcon = null;
+    state.pendingTargetScene = '';
+  }
+
+  function saveHotspotModal() {
+    var name = document.getElementById('hsName').value.trim();
+    if (!name) { showToast('请输入热点名称', 'error'); return; }
+    var activeTypeBtn = document.querySelector('#hsTypeSelector .hotspot-type-btn.active');
+    var type = activeTypeBtn ? activeTypeBtn.getAttribute('data-type') : 'info';
+    // 直接读取用户选择的场景（由 getHotspotTargetScenes 写入 state.pendingTargetScene）
+    var targetScene = state.pendingTargetScene || '';
+    var ath = parseFloat(document.getElementById('hsAth').value) || 0;
+    var atv = parseFloat(document.getElementById('hsAtv').value) || 0;
+    // krpano tools 风格：单一图标 vtourskin_hotspot.png，无需选择
+    var icon = 'hotspot';
+    var description = document.getElementById('hsDesc').value.trim();
+    var loadingToast = showLoadingToast('正在保存热点...');
+    // _pendingCreate 标记"拾取后待持久化"的热点：已有前端 id 和 krpano 视觉对象，但未写入 XML。
+    // 必须走 add-hotspot 分支持久化，不能走 update-hotspot（XML 中不存在该 id）
+    var isEdit = state.selectedHotspot && state.selectedHotspot.id && !state.selectedHotspot._pendingCreate;
+    if (isEdit) {
+      var hs = state.selectedHotspot;
+      // V3.2 修复：优先从 krpano iframe 同步获取当前场景作为回退值
+      var krpanoSceneEdit = '';
+      try {
+        var _w = frame.contentWindow;
+        if (_w && _w.krpanoAPI) { krpanoSceneEdit = _w.krpanoAPI.get('xml.scene') || ''; }
+      } catch (e) {}
+      // sceneId 继承当前热点的归属 scene（没传则回退到 krpano 当前场景 → state.currentScene）
+      var ownScene = hs && hs.sceneId ? hs.sceneId : (hs && hs.scene ? hs.scene : (krpanoSceneEdit || state.currentScene));
+      var updates = {
+        name: name,
+        type: type,
+        userType: type,
+        targetScene: targetScene,
+        ath: ath,
+        atv: atv,
+        icon: icon,
+        userIcon: icon,
+        description: description,
+        userDesc: description,
+        sceneId: ownScene,
+        scene: ownScene,
+        style: { url: 'skin/vtourskin_hotspot.png', crop: '' },
+        updatedAt: Date.now()
+      };
+      // 更新 krpano：传递 icon 字段，tour.html 内 hotspotUpdate 处理时同步设置 url
+      api.send('hotspotUpdate', {
+        id: hs.id,
+        name: name,
+        type: type,
+        targetScene: targetScene,
+        ath: ath,
+        atv: atv,
+        icon: icon,
+        description: description,
+        sceneId: ownScene
+      });
+      backend.updateHotspot(state.tourUrl, hs.id, updates).then(function(data) {
+        loadingToast.remove();
+        if (data.success) {
+          hs.title = name; hs.type = type; hs.targetScene = targetScene;
+          hs.ath = ath; hs.atv = atv;
+          hs.icon = icon; hs.userIcon = icon;
+          hs.description = description; hs.userDesc = description;
+          hs.userType = type;
+          hs.sceneId = ownScene; hs.scene = ownScene;
+          showToast('热点已更新', 'success');
+        } else { showToast(data.message || '更新失败', 'error'); }
+      }).catch(function(err) { loadingToast.remove(); showToast('网络错误: ' + err.message, 'error'); });
+    } else {
+      // _pendingCreate：拾取流程已在 krpano 中创建视觉热点（生成了 id），但未持久化到 XML。
+      // 此时复用 selectedHotspot 的 id 和坐标，跳过重复的 hotspotCreateAt 调用，
+      // 直接通过 add-hotspot 写入 XML，并通过 hotspotUpdate/setProperty 同步元数据/图标。
+      var pendingCreate = !!(state.selectedHotspot && state.selectedHotspot._pendingCreate);
+      var hsId = pendingCreate ? state.selectedHotspot.id : 'hs_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6);
+      // V3.2 修复：优先从 krpano iframe 同步获取当前场景，避免 state.currentScene 未更新导致热点归属错误
+      var krpanoScene = '';
+      try {
+        var _win = frame.contentWindow;
+        if (_win && _win.krpanoAPI) {
+          krpanoScene = _win.krpanoAPI.get('xml.scene') || '';
+        }
+      } catch (e) { console.warn('[save] 从 krpano 获取当前场景失败:', e); }
+      var ownScene = pendingCreate
+        ? (state.selectedHotspot.sceneId || state.selectedHotspot.scene || krpanoScene || state.currentScene)
+        : (krpanoScene || state.currentScene); // 热点当前位于场景：优先用 krpano 实际场景
+      var newHs = {
+        id: hsId,
+        name: hsId,
+        title: name,
+        type: type,
+        userType: type,
+        targetScene: targetScene,
+        ath: ath,
+        atv: atv,
+        icon: icon,
+        userIcon: icon,
+        description: description,
+        userDesc: description,
+        // 明确给后端 addHotspot 的 sceneId 指向"当前编辑的场景"，避免后端默认写 scene_1
+        sceneId: ownScene,
+        scene: ownScene,
+        style: { url: 'skin/vtourskin_hotspot.png', crop: '' },
+        visible: true,
+        enabled: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now()
+      };
+      if (pendingCreate) {
+        // 拾取创建分支：krpano 热点已存在，仅同步元数据
+        api.send('hotspotUpdate', {
+          id: hsId, name: name, type: type, targetScene: targetScene,
+          ath: ath, atv: atv, icon: icon, description: description, sceneId: ownScene
+        });
+      } else {
+        // 如果当前 newHs 与 targetScene 不同（跨场景跳转热点），需要以 ownScene 作为写回 sceneId
+        // （targetScene 只是点击跳转的目标，sceneId 才是 hotspot 位于哪个 <scene> 的归属）
+        api.send('hotspotCreateAt', {
+          id: hsId,
+          name: name,
+          type: type,
+          targetScene: targetScene,
+          ath: ath,
+          atv: atv,
+          icon: icon,
+          description: description,
+          // 也给 iframe 侧一份 sceneId，供调试/预览使用
+          sceneId: ownScene
+        });
+      }
+      backend.addHotspot(state.tourUrl, newHs).then(function(data) {
+        loadingToast.remove();
+        if (data.success) {
+          // 同步本地列表：拾取创建分支下，selectedHotspot 是临时占位对象，需先移除再 push 正式对象
+          if (pendingCreate) {
+            var idx = state.hotspots.indexOf(state.selectedHotspot);
+            if (idx >= 0) state.hotspots.splice(idx, 1);
+          }
+          state.hotspots.push(newHs);
+          // 增量保存：标记新增热点
+          markHotspotAdded(newHs);
+          // 本地缓存：同步到 IndexedDB
+          LocalCacheManager.cacheHotspots(state.tourUrl, state.hotspots);
+          showToast('热点已创建', 'success');
+        } else { showToast(data.message || '创建失败', 'error'); }
+      }).catch(function(err) { loadingToast.remove(); showToast('网络错误: ' + err.message, 'error'); });
+    }
+    state.pendingIcon = null;
+    state.pendingTargetScene = '';
+    closeHotspotModal();
+    updateHotspotList(document.getElementById('hotspotSearchInput').value);
+  }
+
+  // ====================== 热点图标：krpano tools 风格 ======================
+  // 与 krpano tools 窗口一致：所有热点统一使用 skin/vtourskin_hotspot.png 图标
+  // 无图标选择器，样式属性遵循 skin_hotspotstyle 规范
+  // ============================================================
+  var KRPANO_HOTSPOT_ICON_PATH = 'skin/vtourskin_hotspot.png';
+
+  function deleteHotspot(hotspotId) {
+    showModal('确认删除', '确定要删除此热点吗？此操作不可撤销。', function() {
+      var loadingToast = showLoadingToast('正在删除...');
+      api.send('hotspotDelete', { hotspotName: hotspotId });
+      backend.deleteHotspot(state.tourUrl, hotspotId).then(function(data) {
+        loadingToast.remove();
+        if (data.success) {
+          state.hotspots = state.hotspots.filter(function(h) { return h.id !== hotspotId; });
+          // 增量保存：标记删除热点
+          markHotspotDeleted(hotspotId);
+          // 本地缓存：同步到 IndexedDB
+          LocalCacheManager.cacheHotspots(state.tourUrl, state.hotspots);
+          updateHotspotList(document.getElementById('hotspotSearchInput').value);
+          showToast('热点已删除', 'success');
+        } else { showToast(data.message || '删除失败', 'error'); }
+      }).catch(function(err) { loadingToast.remove(); showToast('网络错误: ' + err.message, 'error'); });
+    });
+  }
+
+  // 清空所有热点（含 krpano 默认热点和用户热点）
+  function clearAllHotspots() {
+    if (!state.tourUrl) { showToast('请先加载漫游', 'warning'); return; }
+    var count = state.hotspots.length;
+    var msg = '确定要清空所有热点吗？' + (count > 0 ? '（当前列表 ' + count + ' 个用户热点 + tour.xml 中的默认热点）' : '（将删除 tour.xml 中的所有默认热点）') + '\n此操作不可撤销，已自动备份 tour.xml。';
+    showModal('确认清空', msg, function() {
+      var loadingToast = showLoadingToast('正在清空所有热点...');
+      backend.clearHotspots(state.tourUrl).then(function(data) {
+        loadingToast.remove();
+        if (data && data.success) {
+          // 清空前端热点列表
+          state.hotspots = [];
+          updateHotspotList(document.getElementById('hotspotSearchInput').value);
+          // 清空 krpano 视图中的所有热点（通过 getAllHotspots 获取名称再逐个删除）
+          api.request('getAllHotspots', {}, 5000).then(function(response) {
+            var hotspots = response.data || response.hotspots || response || [];
+            if (Array.isArray(hotspots)) {
+              hotspots.forEach(function(h) {
+                var hsName = h.name || h.id;
+                if (hsName) api.send('hotspotDelete', { hotspotName: hsName });
+              });
+            }
+          }).catch(function(e) { console.warn('[clearAllHotspots] 清空 krpano 视图热点失败:', e && e.message); });
+          showToast('已清空所有热点（删除 ' + (data.removedCount || 0) + ' 个）', 'success');
+        } else {
+          showToast((data && data.message) || '清空失败', 'error');
+        }
+      }).catch(function(err) {
+        loadingToast.remove();
+        showToast('网络错误: ' + (err && err.message ? err.message : err), 'error');
+      });
+    });
+  }
+
+  // 删除默认热点（krpano 自动生成的），保留用户自定义热点
+  function deleteDefaultHotspots() {
+    if (!state.tourUrl) { showToast('请先加载漫游', 'warning'); return; }
+    showModal('确认删除默认热点', '将删除所有 krpano 自动生成的默认热点（无 hs_id 属性的热点），保留您添加的自定义热点。\n此操作不可撤销，已自动备份 tour.xml。', function() {
+      var loadingToast = showLoadingToast('正在删除默认热点...');
+      backend.deleteDefaultHotspots(state.tourUrl).then(function(data) {
+        loadingToast.remove();
+        if (data && data.success) {
+          // 重新加载服务器热点数据
+          loadAllHotspotsFromServer().then(function() {
+            return loadHotspotsFromKrpano();
+          });
+          showToast(data.message || ('已删除' + (data.removedCount || 0) + '个默认热点'), 'success');
+        } else {
+          showToast((data && data.message) || '删除失败', 'error');
+        }
+      }).catch(function(err) {
+        loadingToast.remove();
+        showToast('网络错误: ' + (err && err.message ? err.message : err), 'error');
+      });
+    });
+  }
+
+  function locateHotspot(hotspotId) {
+    var hs = findHotspotById(hotspotId);
+    if (!hs) return;
+    if (hs.targetScene && hs.targetScene !== state.currentScene) {
+      api.send('loadScene', { sceneName: hs.targetScene });
+    }
+    setTimeout(function() {
+      api.send('setProperty', { property: 'view.hlookat', value: hs.ath });
+      api.send('setProperty', { property: 'view.vlookat', value: hs.atv });
+      api.send('setFov', { fov: state.viewParams.fov });
+    }, hs.targetScene && hs.targetScene !== state.currentScene ? 600 : 50);
+    showToast('已定位到热点', 'info');
+  }
+
+  /**
+   * 保存游览（自动重试 1 次 + 详细失败原因）
+   * 流程：list-hotspots(权威基底) → 合并前端实时改动 → save-tour(磁盘写入) → loadAllHotspotsFromServer → refreshTour
+   * sceneId 归属链：新建热点 → 弹窗归属场景/当前场景 → state.hotspots[].sceneId → 合并层 byScene 分组
+   *               → applyHotspotsToScene 按 scene 写回对应 <scene> 节点 → tour.xml 持久化成功
+   */
+  function saveTour() {
+    var SAVE_RETRY_MAX = 1;  // 可配置：自动重试次数（网络失败自动再试 1 次）
+    if (state.isSaving) { showToast('正在保存中，请稍候...', 'warning'); return; }
+    if (!state.tourUrl) { showToast('未指定漫游URL', 'error'); return; }
+    state.isSaving = true;
+    var saveBtn = document.getElementById('btnSaveTour');
+    var saveBtn2 = document.getElementById('saveBtn');
+    if (saveBtn) saveBtn.disabled = true;
+    if (saveBtn2) saveBtn2.disabled = true;
+
+    var attempt = 0;
+    var lastErr = null;
+
+    /** 组装合并后 payload：权威基底(listHotspots) + 前端实时改动 */
+    function buildSavePayload() {
+      return Promise.resolve()
+        .then(function() {
+          return backend.listHotspots(state.tourUrl).catch(function(e) {
+            console.warn('[saveTour] listHotspots 获取失败，降级使用前端内存热点: ', e && e.message);
+            return { success: false };
+          });
+        })
+        .then(function(listResp) {
+          var serverHotspots = (listResp && listResp.success && Array.isArray(listResp.data)) ? listResp.data : [];
+          var idMap = {};
+          serverHotspots.forEach(function(s) { if (s && s.id) idMap[s.id] = s; });
+          if (Array.isArray(state.hotspots)) {
+            state.hotspots.forEach(function(h) {
+              if (!h || !h.id) return;
+              if (idMap[h.id]) {
+                var base = idMap[h.id];
+                ['ath','atv','type','userType','targetScene','icon','userIcon','description','userDesc','title','name','visible','enabled','updatedAt'].forEach(function(k) {
+                  if (h[k] !== undefined && h[k] !== null) base[k] = h[k];
+                });
+                if (h.sceneId) { base.sceneId = h.sceneId; base.scene = h.scene || h.sceneId; }
+              } else {
+                var own = h.sceneId || h.scene || state.currentScene;
+                if (!own) return;
+                idMap[h.id] = Object.assign({}, h, { sceneId: own, scene: own });
+              }
+            });
+          }
+          var finalHotspots = Object.keys(idMap).map(function(k) { return idMap[k]; });
+          return {
+            tourUrl: state.tourUrl,
+            hotspots: finalHotspots && finalHotspots.length ? finalHotspots : null,
+            sceneOrder: state.scenes ? state.scenes.map(function(s) { return s.name; }) : null,
+            settings: state.settings || null
+          };
+        });
+    }
+
+    /** 单次保存尝试（返回 Promise）*/
+    function doSaveOnce() {
+      var loadingText = '正在保存游览...' + (attempt > 0 ? ('（重试 ' + attempt + '/' + SAVE_RETRY_MAX + '）') : '');
+      var loadingToast = showLoadingToast(loadingText);
+      return buildSavePayload()
+        .then(function(payload) { return backend.saveTour(payload); })
+        .then(function(data) {
+          loadingToast.remove();
+          if (data && data.success) {
+            return { ok: true };
+          } else {
+            // 业务失败（参数校验/XML校验/会话失效等）：不重试，组装含 HTTP 状态码与 errorCode 的详细原因
+            var httpStatus = (data && data._httpStatus) ? ('[HTTP ' + data._httpStatus + '] ') : '';
+            var errCode = (data && data.errorCode) ? ('[' + data.errorCode + '] ') : '';
+            var msg = (data && data.message) ? data.message : '未知错误';
+            // 401/403 不重试；5xx 可重试；其他不重试
+            var retryable = data && data._httpStatus >= 500 && data._httpStatus < 600;
+            return { ok: false, retryable: retryable, reason: httpStatus + errCode + msg };
+          }
+        })
+        .catch(function(err) {
+          loadingToast.remove();
+          // 网络错误：可重试
+          var msg = (err && (err.message || err)) || '网络异常';
+          return { ok: false, retryable: true, reason: '网络错误: ' + msg };
+        });
+    }
+
+    /** 递归执行：成功 → 刷新；失败且可重试且次数没到 → 重试；否则报错 */
+    function run() {
+      doSaveOnce().then(function(result) {
+        if (result.ok) {
+          // ===== 保存成功：只刷新前端热点列表，不重载 iframe =====
+          // 重载 iframe 会导致 krpano 先加载 startup scene（通常是第一个场景），再通过 sessionStorage 恢复到当前场景，
+          // 这个"先跳到第一个场景再跳回来"的过程就是用户看到的"保存后自动跳转"。
+          // 修复：保存后不重载 iframe，只刷新前端热点列表。krpano 视图中的热点状态保持不变（用户添加的热点已在 krpano 中创建为视觉对象），
+          // 持久化到 XML 后，用户切换场景再回来时 krpano 会从 XML 加载最新热点数据。
+          showToast('游览保存成功！', 'success');
+          // 保存成功后：清除增量变更标记 + 更新本地缓存
+          IncrementalSyncManager.clear();
+          LocalCacheManager.cacheHotspots(state.tourUrl, state.hotspots || []);
+          loadAllHotspotsFromServer()
+            .catch(function() { /* 获取失败不阻塞，前端列表保持现有状态 */ })
+            .then(function() {
+              state.isSaving = false;
+              if (saveBtn) saveBtn.disabled = false;
+              if (saveBtn2) saveBtn2.disabled = false;
+            });
+          return;
+        }
+        // 失败分支：是否可重试？
+        if (result.retryable && attempt < SAVE_RETRY_MAX) {
+          attempt++;
+          lastErr = result.reason;
+          setTimeout(run, 600);   // 稍等 600ms 再重试（避免瞬时抖动）
+          return;
+        }
+        // 最终失败：显示详细失败原因 + 可能的指引
+        state.isSaving = false;
+        if (saveBtn) saveBtn.disabled = false;
+        if (saveBtn2) saveBtn2.disabled = false;
+        var reason = result.reason || lastErr || '未知错误';
+        var hint = '';
+        if (/XML校验|tour\.xml/i.test(reason)) {
+          hint = '\n建议：检查 tour.xml 中是否有未闭合标签或非法字符，可联系技术支持获取恢复方案。';
+        } else if (/未登录|UNAUTHORIZED|HTTP 401/i.test(reason)) {
+          hint = '\n建议：登录会话已过期，请刷新页面重新登录后再保存。';
+        } else if (/HTTP 403|FORBIDDEN|不可写/i.test(reason)) {
+          hint = '\n建议：tour.xml 文件被占用或无写权限，请关闭占用程序后重试。';
+        } else if (/HTTP 404|未找到|不存在/i.test(reason)) {
+          hint = '\n建议：tour.xml 路径不存在，请确认漫游目录是否被移动或删除。';
+        } else if (/HTTP 413|too large|请求体过大/i.test(reason)) {
+          hint = '\n建议：热点数据量过大，请减少热点数量或简化描述后重试。';
+        } else if (/网络|fetch|timeout|Failed to fetch|网络请求失败/i.test(reason)) {
+          hint = '\n建议：检查网络连接，确认服务器正常运行，稍候点击"保存游览"手动重试。';
+        } else if (/HTTP 5\d\d|RUNTIME_ERROR|SYSTEM_ERROR/i.test(reason)) {
+          hint = '\n建议：服务器内部异常，请查看后端日志或联系技术支持。';
+        }
+        showToast('保存失败：' + reason + hint, 'error');
+        // 同时输出到控制台，便于开发者排查
+        console.error('[saveTour] 保存失败:', reason, result);
+      });
+    }
+    run();
+  }
+
+  function setInitialView() {
+    var loadingToast = showLoadingToast('正在获取当前视角...');
+    api.request('getCurrentView', {}, 3000).then(function(view) {
+      loadingToast.remove();
+      backend.setInitialView(state.tourUrl, {
+        hlookat: view.hlookat, vlookat: view.vlookat, fov: view.fov,
+        scene: state.currentScene || ''
+      }).then(function(data) {
+        if (data.success) showToast('启动视图设置成功（场景: ' + (state.currentScene || '全局') + '）', 'success');
+        else showToast(data.message || '设置失败', 'error');
+      }).catch(function(err) { showToast('网络错误: ' + err.message, 'error'); });
+    }).catch(function(err) {
+      loadingToast.remove();
+      showToast('获取视角失败: ' + err.message, 'error');
+    });
+  }
+
+  function applySkin(skinName) {
+    state.settings.skin = skinName;
+    api.send('setSkin', { skin: skinName });
+    backend.saveTourSettings(state.tourUrl, { skin: skinName }).then(function(data) {
+      if (data.success) showToast('皮肤已更换', 'success');
+      else showToast(data.message || '皮肤设置失败', 'error');
+    }).catch(function(err) { showToast('网络错误: ' + err.message, 'error'); });
+  }
+
+  function setPanoType(panoType) {
+    backend.setPanoType(state.tourUrl, panoType).then(function(data) {
+      if (data.success) {
+        showToast('全景类型已更新', 'success');
+        setTimeout(function() { refreshTour(); }, 500);
+      } else showToast(data.message || '设置失败', 'error');
+    }).catch(function(err) { showToast('网络错误: ' + err.message, 'error'); });
+  }
+
+  function applyAutoRotate() {
+    if (!state.tourUrl) { showToast('未指定漫游URL', 'error'); return; }
+    var enabled = document.getElementById('autoRotateToggle').checked;
+    var waitTime = parseFloat(document.getElementById('waitTimeSlider').value);
+    var speed = parseFloat(document.getElementById('arSpeedSlider').value);
+    var toFov = parseInt(document.getElementById('toFovSlider').value, 10);
+    var horizon = parseFloat(document.getElementById('horizonSlider').value);
+
+    state.settings.autoRotateEnabled = enabled;
+    state.settings.autoRotateWaitTime = waitTime;
+    state.settings.autoRotateSpeed = speed;
+    state.settings.autoRotateToFov = toFov;
+    state.settings.autoRotateHorizon = horizon;
+
+    // 实时预览：通过 postMessage 通知 krpano
+    if (enabled) {
+      api.send('setAutoRotate', { speed: speed, horizon: horizon });
+    } else {
+      api.send('stopAutoRotate', {});
+    }
+
+    // 持久化到 tour.xml：后端会添加 autorotate + events + nextscene + soundinterface
+    var settings = {
+      autoRotateEnabled: enabled,
+      autoRotateWaitTime: waitTime,
+      autoRotateSpeed: speed,
+      autoRotateToFov: toFov,
+      autoRotateHorizon: horizon
+    };
+    // 启用时附带背景音乐文件名，保证后端 soundinterface 引用一致
+    if (enabled) {
+      var bgFile = document.getElementById('bgMusicFileName');
+      if (bgFile) settings.bgMusicFileName = bgFile.value.trim() || '1.mp3';
+    }
+    var loadingToast = showLoadingToast(enabled ? '正在启用自动旋转...' : '正在禁用自动旋转...');
+    backend.saveTourSettings(state.tourUrl, settings).then(function(data) {
+      loadingToast.remove();
+      if (data.success) {
+        showToast(enabled ? '自动旋转已启用并写入 tour.xml' : '自动旋转已停用并写入 tour.xml',
+                  enabled ? 'success' : 'info');
+      } else {
+        showToast(data.message || '保存失败', 'error');
+      }
+    }).catch(function(err) {
+      loadingToast.remove();
+      showToast('网络错误: ' + err.message, 'error');
+    });
+  }
+
+  function applyAutoScene() {
+    var enabled = document.getElementById('autoSceneToggle').checked;
+    state.settings.autoSceneEnabled = enabled;
+    if (enabled) {
+      var interval = parseInt(document.getElementById('sceneIntervalSlider').value, 10);
+      state.settings.autoSceneInterval = interval;
+      showToast('场景自动切换已启用', 'success');
+    } else {
+      showToast('场景自动切换已停用', 'info');
+    }
+  }
+
+  // 背景音乐：将 soundinterface + playsound(bgsnd_action) 写入 tour.xml
+  function applyBackgroundMusic(enabled) {
+    if (!state.tourUrl) { showToast('未指定漫游URL', 'error'); return; }
+    var fileName = (document.getElementById('bgMusicFileName').value || '').trim() || '1.mp3';
+    var loop = document.getElementById('bgMusicLoop').checked;
+    state.settings.bgMusicEnabled = enabled;
+    state.settings.bgMusicFileName = fileName;
+    state.settings.bgMusicLoop = loop;
+
+    var settings = {
+      bgMusicEnabled: enabled,
+      bgMusicFileName: fileName,
+      bgMusicLoop: loop
+    };
+    var loadingToast = showLoadingToast(enabled ? '正在启用背景音乐...' : '正在禁用背景音乐...');
+    backend.saveTourSettings(state.tourUrl, settings).then(function(data) {
+      loadingToast.remove();
+      if (data.success) {
+        showToast(enabled ? '背景音乐已启用并写入 tour.xml' : '背景音乐已停用并写入 tour.xml',
+                  enabled ? 'success' : 'info');
+        if (enabled) {
+          var musicUrl = resolveTourAssetUrl('music/' + fileName);
+          api.send('playMusic', { url: musicUrl, volume: 0.8 });
+        } else {
+          api.send('stopMusic', {});
+        }
+      } else {
+        showToast(data.message || '保存失败', 'error');
+      }
+    }).catch(function(err) {
+      loadingToast.remove();
+      showToast('网络错误: ' + err.message, 'error');
+    });
+  }
+
+  // 上传背景音乐文件（后端固定重命名为 1.mp3）
+  function uploadBackgroundMusic(file) {
+    if (!state.tourUrl) { showToast('未指定漫游URL', 'error'); return; }
+    if (!file) { showToast('未选择文件', 'error'); return; }
+    var loadingToast = showLoadingToast('正在上传音乐文件: ' + file.name + ' ...');
+    backend.uploadMusic(state.tourUrl, file, 'bg').then(function(data) {
+      loadingToast.remove();
+      if (data.success && data.data) {
+        var savedName = data.data.fileName || '1.mp3';
+        document.getElementById('bgMusicFileName').value = savedName;
+        state.settings.bgMusicFileName = savedName;
+        showToast(data.message || ('音乐文件已上传并重命名为 ' + savedName), 'success');
+      } else {
+        showToast(data.message || '上传失败', 'error');
+      }
+    }).catch(function(err) {
+      loadingToast.remove();
+      showToast('网络错误: ' + err.message, 'error');
+    });
+  }
+
+  // 小行星开场：切换 littleplanetintro 并写入 tour.xml
+  function applyLittlePlanet(enabled) {
+    if (!state.tourUrl) { showToast('未指定漫游URL', 'error'); return; }
+    var loadingToast = showLoadingToast(enabled ? '正在启用小行星开场...' : '正在禁用小行星开场...');
+    backend.setLittlePlanet(state.tourUrl, enabled).then(function(data) {
+      loadingToast.remove();
+      if (data.success) {
+        state.settings.littlePlanet = enabled;
+        showToast(data.message || ('小行星开场已' + (enabled ? '启用' : '禁用')), 'success');
+        // littleplanetintro 仅在漫游加载时生效，重载 iframe 以应用更改
+        var refreshToast = showLoadingToast('正在重载漫游以应用开场动画...');
+        setTimeout(function() {
+          refreshTour();
+          refreshToast.remove();
+        }, 500);
+      } else {
+        // 回滚 toggle 状态
+        document.getElementById('littlePlanetToggle').checked = !enabled;
+        showToast(data.message || '设置失败', 'error');
+      }
+    }).catch(function(err) {
+      loadingToast.remove();
+      document.getElementById('littlePlanetToggle').checked = !enabled;
+      showToast('网络错误: ' + err.message, 'error');
+    });
+  }
+
+  // 加载小行星开场当前值并同步到 UI
+  function loadLittlePlanetState() {
+    if (!state.tourUrl) return;
+    backend.getLittlePlanet(state.tourUrl).then(function(data) {
+      if (data.success && data.data) {
+        var val = !!data.data.value;
+        var toggle = document.getElementById('littlePlanetToggle');
+        toggle.checked = val;
+        state.settings.littlePlanet = val;
+      }
+    }).catch(function(err) {
+      console.warn('获取小行星开场状态失败:', err);
+    });
+  }
+
+  function toggleEditMode() {
+    state.editMode = !state.editMode;
+    var btn = document.getElementById('btnEditHotspot');
+    btn.classList.toggle('active', state.editMode);
+    if (state.editMode) {
+      api.send('enableHotspotEdit', {});
+      btn.textContent = '✓ 退出编辑';
+      showToast('已进入热点编辑模式，点击画面创建热点', 'info');
+    } else {
+      api.send('disableHotspotEdit', {});
+      btn.textContent = '✏️ 编辑热点';
+      showToast('已退出热点编辑模式', 'info');
+    }
+  }
+
+  function bindEvents() {
+    // 绑定游览轨迹面板按钮事件
+    bindTrajectoryEvents();
+
+    document.querySelectorAll('.nav-btn').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        switchSection(btn.getAttribute('data-section'));
+      });
+    });
+
+    document.querySelectorAll('.section-title').forEach(function(title) {
+      if (title.closest('.panel-section').classList.contains('active')) {
+        title.addEventListener('click', function() {
+          var content = title.nextElementSibling;
+          if (content && content.classList.contains('section-content')) {
+            content.classList.toggle('collapsed');
+            title.classList.toggle('collapsed');
+          }
+        });
+      }
+    });
+
+    document.getElementById('fovSlider').addEventListener('input', debounce(function() {
+      state.viewParams.fov = parseInt(this.value, 10);
+      api.send('setFov', { fov: state.viewParams.fov });
+      updateViewUI();
+    }, 100));
+
+    document.getElementById('hlookatSlider').addEventListener('input', debounce(function() {
+      state.viewParams.hlookat = parseFloat(this.value);
+      api.send('setProperty', { property: 'view.hlookat', value: state.viewParams.hlookat });
+      updateViewUI();
+    }, 100));
+
+    document.getElementById('vlookatSlider').addEventListener('input', debounce(function() {
+      state.viewParams.vlookat = parseFloat(this.value);
+      api.send('setProperty', { property: 'view.vlookat', value: state.viewParams.vlookat });
+      updateViewUI();
+    }, 100));
+
+    document.getElementById('btnResetView').addEventListener('click', function() {
+      api.send('resetView', {});
+      state.viewParams = { fov: 75, hlookat: 0, vlookat: 0 };
+      updateViewUI();
+      showToast('视角已重置', 'info');
+    });
+
+    document.getElementById('btnSetInitialView').addEventListener('click', setInitialView);
+    document.getElementById('btnSetInitial').addEventListener('click', setInitialView);
+
+    document.getElementById('speedSlider').addEventListener('input', function() {
+      document.getElementById('speedValue').textContent = this.value;
+    });
+
+    document.getElementById('btnStartAuto').addEventListener('click', function() {
+      var speed = parseFloat(document.getElementById('speedSlider').value);
+      api.send('startAutoTour', { speed: speed });
+      showToast('自动巡游已开始', 'success');
+    });
+
+    document.getElementById('btnStopAuto').addEventListener('click', function() {
+      api.send('stopAutoTour', {});
+      showToast('自动巡游已停止', 'info');
+    });
+
+    document.getElementById('sceneSearchInput').addEventListener('input', debounce(function() {
+      updateScenesUI(this.value);
+    }, 200));
+
+    document.getElementById('hotspotSearchInput').addEventListener('input', debounce(function() {
+      updateHotspotList(this.value);
+    }, 200));
+
+    document.getElementById('btnLoadTour').addEventListener('click', function() {
+      var tour = getQueryParam('tour') || getQueryParam('tourUrl') || state.tourUrl;
+      if (tour) loadTourHtml(tour);
+      else showToast('未指定漫游URL', 'error');
+    });
+
+    document.getElementById('btnSaveTour').addEventListener('click', saveTour);
+    document.getElementById('saveBtn').addEventListener('click', saveTour);
+
+    document.getElementById('btnAddHotspot').addEventListener('click', addHotspotAtCurrentView);
+    document.getElementById('btnAddHotspotFromPanel').addEventListener('click', addHotspotAtCurrentView);
+    document.getElementById('btnClearAllHotspots').addEventListener('click', clearAllHotspots);
+    document.getElementById('btnDeleteDefaultHotspots').addEventListener('click', deleteDefaultHotspots);
+    document.getElementById('btnReloadHotspots').addEventListener('click', function() {
+      loadAllHotspotsFromServer().then(function() {
+        showToast('热点列表已刷新', 'info');
+      });
+    });
+
+    document.getElementById('btnEditHotspot').addEventListener('click', toggleEditMode);
+
+    // ===== 热点拾取 & 拖拽 overlay 事件绑定 =====
+    var pickOverlay = document.getElementById('hotspotPickOverlay');
+    var dragOverlay = document.getElementById('hotspotDragOverlay');
+
+    // ESC 键取消拾取/拖拽模式
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        if (state.pickMode) cancelHotspotPickMode();
+        if (state.dragMode) {
+          cancelHotspotDragMode();
+          state.editMode = false;
+          api.send('disableHotspotEdit', {});
+          var btn = document.getElementById('btnEditHotspot');
+          btn.textContent = '✏️ 编辑热点';
+        }
+      }
+    });
+
+    // 拾取模式：鼠标移动显示坐标
+    pickOverlay.addEventListener('mousemove', function(e) {
+      var rect = this.getBoundingClientRect();
+      var x = e.clientX - rect.left;
+      var y = e.clientY - rect.top;
+      var crosshair = this.querySelector('.pick-crosshair');
+      if (crosshair) {
+        crosshair.style.left = x + 'px';
+        crosshair.style.top = y + 'px';
+      }
+      // 实时更新坐标显示
+      screenToSphere(e.clientX, e.clientY).then(function(sph) {
+        if (sph && sph.ath !== undefined) {
+          document.getElementById('pickAth').textContent = sph.ath.toFixed(2);
+          document.getElementById('pickAtv').textContent = sph.atv.toFixed(2);
+        }
+      }).catch(function() {});
+    });
+
+    // 拾取模式：点击创建热点
+    pickOverlay.addEventListener('mousedown', function(e) {
+      if (e.button !== 0) return; // 仅左键
+      var rect = this.getBoundingClientRect();
+      var x = e.clientX - rect.left;
+      var y = e.clientY - rect.top;
+      screenToSphere(e.clientX, e.clientY).then(function(sph) {
+        if (!sph || sph.ath === undefined) {
+          showToast('坐标转换失败，使用当前视角中心创建', 'warning');
+          // 使用 fallback
+          var fv = state.viewParams || { hlookat: 0, vlookat: 0 };
+          sph = { ath: parseFloat(fv.hlookat) || 0, atv: parseFloat(fv.vlookat) || 0, fallback: true };
+        }
+        cancelHotspotPickMode();
+        // V3.2 修复：优先从 krpano iframe 同步获取当前场景，避免 state.currentScene 未更新导致热点归属错误
+        var sceneName = '';
+        try {
+          var win = frame.contentWindow;
+          if (win && win.krpanoAPI) {
+            sceneName = win.krpanoAPI.get('xml.scene') || '';
+          }
+        } catch (e) { console.warn('[pick] 从 krpano 获取当前场景失败:', e); }
+        if (!sceneName) sceneName = state.currentScene || (state.scenes.length > 0 ? state.scenes[0].name : 'scene_1');
+        var hsId = 'hs_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6);
+        var newHs = {
+          id: hsId, name: hsId, title: '新热点', type: 'info',
+          targetScene: sceneName, ath: sph.ath, atv: sph.atv, scene: sceneName,
+          // 标记为"拾取后待持久化"：已通过 hotspotCreateAt 在 krpano 中创建视觉热点，
+          // 但尚未写入 tour.xml。弹窗提交时必须走 add-hotspot（不能走 update-hotspot，
+          // 否则后端在 XML 中找不到该 id 会返回"未找到热点ID"）
+          _pendingCreate: true
+        };
+        // 在 krpano 中创建热点
+        api.send('hotspotCreateAt', {
+          id: hsId, name: '新热点', ath: sph.ath, atv: sph.atv,
+          targetScene: sceneName, sceneId: state.currentScene || '', thumbUrl: ''
+        });
+        state.selectedHotspot = newHs;
+        openHotspotModal(newHs);
+        showToast('已在 ath=' + sph.ath.toFixed(1) + ', atv=' + sph.atv.toFixed(1) + ' 创建热点' + (sph.fallback ? '（使用视角中心）' : ''), 'success');
+      }).catch(function(err) {
+        showToast('创建热点失败: ' + err.message, 'error');
+      });
+    });
+
+    // 拖拽模式：鼠标按下（选择要拖拽的热点或创建新热点）
+    // 关键修复：立即设置 dragging=true，异步链只更新 dragHotspotId，
+    // 解决异步等待期间 mousemove 触发但 dragging 仍为 false 的时序问题。
+    // 改用 sphereToScreen 把热点投到屏幕，按像素距离判断（更符合视觉直觉）。
+    dragOverlay.addEventListener('mousedown', function(e) {
+      if (e.button !== 0) return;
+      var rect = this.getBoundingClientRect();
+      state.dragStartX = e.clientX;
+      state.dragStartY = e.clientY;
+      // 立即标记拖拽中，让 mousemove 可以响应（即使热点尚未确定，也不会丢失拖拽意图）
+      state.dragging = true;
+      state.dragHotspotId = null;
+
+      // 异步查找最近热点（基于屏幕像素距离）
+      api.request('getAllHotspots', {}, 2500).then(function(allHs) {
+        // 仅在用户仍处于本次拖拽中才更新 dragHotspotId（防止误覆盖）
+        if (!state.dragging) return;
+        var candidates = (allHs || []).filter(function(h) {
+          return h && h.name && h.ath !== undefined && h.atv !== undefined;
+        });
+        if (candidates.length === 0) return;
+        // 用 sphereToScreen 把每个热点投到屏幕，找像素距离最近的一个
+        // 注意：sphereToScreen 需要热点在当前视野内才返回有效屏幕坐标
+        var promises = candidates.map(function(h) {
+          return api.request('sphereToScreen', { ath: h.ath, atv: h.atv }, 1500).then(function(scr) {
+            return { hs: h, scr: scr };
+          }).catch(function() { return null; });
+        });
+        Promise.all(promises).then(function(results) {
+          if (!state.dragging) return;
+          var best = null, bestDist = Infinity;
+          // 鼠标相对 iframe 的像素坐标
+          var frameRect = document.getElementById('tourFrame').getBoundingClientRect();
+          var mx = e.clientX - frameRect.left;
+          var my = e.clientY - frameRect.top;
+          results.forEach(function(r) {
+            if (!r || !r.scr) return;
+            // api.request resolve 的是整个响应对象，实际数据在 .data 字段中
+            var scrData = r.scr.data || r.scr;
+            var sx = parseFloat(scrData.x), sy = parseFloat(scrData.y);
+            if (!isFinite(sx) || !isFinite(sy)) return;
+            var dx = sx - mx, dy = sy - my;
+            var dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < bestDist) { bestDist = dist; best = r.hs; }
+          });
+          // 像素容差 50px：在这个范围内认为用户想拖拽该热点
+          if (best && bestDist < 50) {
+            state.dragHotspotId = best.name;
+            showToast('已选中热点: ' + (best.title || best.name), 'info');
+          }
+        });
+      }).catch(function() { /* 即使获取失败也保持 dragging=true，让用户可以创建新热点 */ });
+    });
+
+    // 拖拽模式：鼠标移动（实时更新位置）
+    dragOverlay.addEventListener('mousemove', function(e) {
+      var rect = this.getBoundingClientRect();
+      var x = e.clientX - rect.left;
+      var y = e.clientY - rect.top;
+      if (state.dragging && state.dragHotspotId) {
+        this.classList.add('dragging');
+        screenToSphere(e.clientX, e.clientY).then(function(sph) {
+          // 二次确认：拖拽过程中用户可能已松开鼠标
+          if (!state.dragging || !state.dragHotspotId) return;
+          if (sph && sph.ath !== undefined) {
+            document.getElementById('dragAth').textContent = sph.ath.toFixed(2);
+            document.getElementById('dragAtv').textContent = sph.atv.toFixed(2);
+            // 实时更新 krpano 中热点位置（不调后端，避免拖拽过程中频繁请求）
+            api.send('hotspotUpdate', {
+              id: state.dragHotspotId,
+              ath: sph.ath,
+              atv: sph.atv
+            });
+            // 更新本地状态与编辑面板
+            if (state.selectedHotspot && state.selectedHotspot.id === state.dragHotspotId) {
+              state.selectedHotspot.ath = sph.ath;
+              state.selectedHotspot.atv = sph.atv;
+              var athInput = document.getElementById('hsAth');
+              var atvInput = document.getElementById('hsAtv');
+              if (athInput) athInput.value = sph.ath.toFixed(2);
+              if (atvInput) atvInput.value = sph.atv.toFixed(2);
+            }
+          }
+        }).catch(function() {});
+      } else {
+        this.classList.remove('dragging');
+      }
+    });
+
+    // 拖拽模式：鼠标松开（完成拖拽或创建新热点）
+    dragOverlay.addEventListener('mouseup', function(e) {
+      if (!state.dragging) { state.dragging = false; return; }
+      state.dragging = false;
+      this.classList.remove('dragging');
+
+      var dx = Math.abs(e.clientX - state.dragStartX);
+      var dy = Math.abs(e.clientY - state.dragStartY);
+      var isClick = dx < 5 && dy < 5;
+      var dragHotspotId = state.dragHotspotId;
+      state.dragHotspotId = null;
+
+      if (dragHotspotId && !isClick) {
+        // 拖拽已有热点 → 保存位置到后端
+        screenToSphere(e.clientX, e.clientY).then(function(sph) {
+          if (sph && sph.ath !== undefined) {
+            // krpano 中位置已在 mousemove 实时更新，这里只做后端持久化
+            var updates = { ath: sph.ath, atv: sph.atv };
+            var tourUrl = state.tourUrl;
+            if (tourUrl) {
+              backend.updateHotspot(tourUrl, dragHotspotId, updates).then(function(result) {
+                if (result && result.success) {
+                  showToast('热点位置已保存: ath=' + sph.ath.toFixed(1) + ', atv=' + sph.atv.toFixed(1), 'success');
+                  // 同步本地热点列表中的坐标
+                  var hsInList = state.hotspots.find(function(h) { return h.id === dragHotspotId; });
+                  if (hsInList) { hsInList.ath = sph.ath; hsInList.atv = sph.atv; }
+                  if (state.selectedHotspot && state.selectedHotspot.id === dragHotspotId) {
+                    state.selectedHotspot.ath = sph.ath;
+                    state.selectedHotspot.atv = sph.atv;
+                  }
+                } else {
+                  showToast((result && result.message) || '热点位置保存失败', 'error');
+                }
+              }).catch(function(err) {
+                showToast('热点位置保存异常: ' + err.message, 'error');
+              });
+            } else {
+              showToast('热点已拖拽到 ath=' + sph.ath.toFixed(1) + ', atv=' + sph.atv.toFixed(1) + '（未配置 tourUrl，未持久化）', 'warning');
+            }
+          }
+        }).catch(function(err) {
+          showToast('拖拽完成但坐标转换失败: ' + err.message, 'error');
+        });
+      } else if (isClick && !dragHotspotId) {
+        // 点击空白处 → 创建新热点（与拾取模式相同）
+        cancelHotspotDragMode();
+        var sceneName = state.currentScene || (state.scenes.length > 0 ? state.scenes[0].name : 'scene_1');
+        var hsId = 'hs_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6);
+        screenToSphere(e.clientX, e.clientY).then(function(sph) {
+          if (!sph || sph.ath === undefined) {
+            showToast('坐标转换失败，使用当前视角中心创建', 'warning');
+            var fv = state.viewParams || { hlookat: 0, vlookat: 0 };
+            sph = { ath: parseFloat(fv.hlookat) || 0, atv: parseFloat(fv.vlookat) || 0, fallback: true };
+          }
+          var newHs = {
+            id: hsId, name: hsId, title: '新热点', type: 'info',
+            targetScene: sceneName, ath: sph.ath, atv: sph.atv, scene: sceneName
+          };
+          api.send('hotspotCreateAt', {
+            id: hsId, name: '新热点', ath: sph.ath, atv: sph.atv,
+            targetScene: sceneName, sceneId: state.currentScene || sceneName || '', thumbUrl: ''
+          });
+          state.selectedHotspot = newHs;
+          openHotspotModal(newHs);
+          showToast('已在 ath=' + sph.ath.toFixed(1) + ', atv=' + sph.atv.toFixed(1) + ' 创建热点' + (sph.fallback ? '（使用视角中心）' : ''), 'success');
+        }).catch(function(err) {
+          showToast('创建热点失败: ' + err.message, 'error');
+        });
+      } else if (isClick && dragHotspotId) {
+        // 点击已有热点 → 打开编辑弹窗
+        var hsToEdit = state.hotspots.find(function(h) { return h.id === dragHotspotId || h.name === dragHotspotId; });
+        if (hsToEdit) {
+          openHotspotModal(hsToEdit);
+          showToast('已选中热点: ' + (hsToEdit.title || hsToEdit.name), 'info');
+        }
+      }
+    });
+
+    document.getElementById('btnReloadHotspots').addEventListener('click', function() {
+      loadHotspotsFromKrpano();
+    });
+
+    document.getElementById('btnEditPanoType').addEventListener('click', function() {
+      var modal = document.getElementById('panoTypeModal');
+      modal.classList.add('show');
+    });
+
+    document.getElementById('panoTypeCancelBtn').addEventListener('click', function() {
+      document.getElementById('panoTypeModal').classList.remove('show');
+    });
+
+    document.getElementById('panoTypeModalSelector').addEventListener('click', function(e) {
+      var card = e.target.closest('.pano-type-card');
+      if (!card) return;
+      this.querySelectorAll('.pano-type-card').forEach(function(c) { c.classList.remove('active'); });
+      card.classList.add('active');
+    });
+
+    document.getElementById('panoTypeSaveBtn').addEventListener('click', function() {
+      var activeCard = document.querySelector('#panoTypeModalSelector .pano-type-card.active');
+      if (activeCard) {
+        var panoType = activeCard.getAttribute('data-type');
+        setPanoType(panoType);
+        document.getElementById('panoTypeModal').classList.remove('show');
+      }
+    });
+
+    document.getElementById('btnEditTour').addEventListener('click', function() {
+      var modal = document.getElementById('tourEditModal');
+      modal.classList.add('show');
+    });
+
+    document.getElementById('tourCancelBtn').addEventListener('click', function() {
+      document.getElementById('tourEditModal').classList.remove('show');
+    });
+
+    document.getElementById('tourAutoRotateToggle').addEventListener('change', function() {
+      document.getElementById('tourAutoRotateGroup').style.display = this.checked ? 'block' : 'none';
+    });
+
+    document.getElementById('tourAutoSceneToggle').addEventListener('change', function() {
+      document.getElementById('tourAutoSceneGroup').style.display = this.checked ? 'block' : 'none';
+    });
+
+    document.getElementById('tourWaitTimeSlider').addEventListener('input', function() {
+      document.getElementById('tourWaitTimeValue').textContent = this.value + '秒';
+    });
+
+    document.getElementById('tourArSpeedSlider').addEventListener('input', function() {
+      document.getElementById('tourArSpeedValue').textContent = this.value;
+    });
+
+    document.getElementById('tourToFovSlider').addEventListener('input', function() {
+      document.getElementById('tourToFovValue').textContent = this.value + '°';
+    });
+
+    document.getElementById('tourSceneIntervalSlider').addEventListener('input', function() {
+      document.getElementById('tourSceneIntervalValue').textContent = this.value + '秒';
+    });
+
+    document.getElementById('tourSaveBtn').addEventListener('click', function() {
+      var settings = {
+        autoRotateEnabled: document.getElementById('tourAutoRotateToggle').checked,
+        autoRotateSpeed: parseFloat(document.getElementById('tourArSpeedSlider').value),
+        autoRotateWaitTime: parseFloat(document.getElementById('tourWaitTimeSlider').value),
+        autoRotateToFov: parseInt(document.getElementById('tourToFovSlider').value, 10),
+        autoSceneEnabled: document.getElementById('tourAutoSceneToggle').checked,
+        autoSceneInterval: parseInt(document.getElementById('tourSceneIntervalSlider').value, 10),
+        toolbar: document.getElementById('tourToolbarToggle').checked,
+        thumbs: document.getElementById('tourThumbsToggle').checked,
+        title: document.getElementById('tourTitleToggle').checked
+      };
+      state.settings.autoRotateEnabled = settings.autoRotateEnabled;
+      state.settings.autoRotateSpeed = settings.autoRotateSpeed;
+      state.settings.autoSceneEnabled = settings.autoSceneEnabled;
+      state.settings.autoSceneInterval = settings.autoSceneInterval;
+      if (settings.autoRotateEnabled) {
+        api.send('setAutoRotate', { speed: settings.autoRotateSpeed, horizon: 0 });
+      } else {
+        api.send('stopAutoRotate', {});
+      }
+      backend.saveTourSettings(state.tourUrl, settings).then(function(data) {
+        if (data.success) showToast('游览设置已保存', 'success');
+        else showToast(data.message || '保存失败', 'error');
+      }).catch(function(err) { showToast('网络错误: ' + err.message, 'error'); });
+      document.getElementById('tourEditModal').classList.remove('show');
+    });
+
+    document.getElementById('autoRotateToggle').addEventListener('change', function() {
+      document.getElementById('autoRotateGroup').style.display = this.checked ? 'block' : 'none';
+      // 切换即自动应用（与小行星开场一致的交互模式）
+      applyAutoRotate();
+    });
+
+    // 小行星开场 toggle：切换即写入 tour.xml
+    document.getElementById('littlePlanetToggle').addEventListener('change', function() {
+      applyLittlePlanet(this.checked);
+    });
+
+    document.getElementById('autoSceneToggle').addEventListener('change', function() {
+      document.getElementById('autoSceneGroup').style.display = this.checked ? 'block' : 'none';
+      // 切换即自动保存自动场景切换设置
+      var interval = parseInt(document.getElementById('sceneIntervalSlider').value, 10);
+      state.settings.autoSceneEnabled = this.checked;
+      state.settings.autoSceneInterval = interval;
+      if (!state.tourUrl) return;
+      backend.saveTourSettings(state.tourUrl, {
+        autoSceneEnabled: this.checked, autoSceneInterval: interval
+      }).then(function(data) {
+        if (data.success) showToast('场景自动切换' + (this.checked ? '已启用' : '已停用'), 'success');
+        else showToast(data.message || '保存失败', 'error');
+      }.bind(this)).catch(function(err) {
+        showToast('网络错误: ' + err.message, 'error');
+      });
+    });
+
+    document.getElementById('waitTimeSlider').addEventListener('input', function() {
+      document.getElementById('waitTimeValue').textContent = this.value + '秒';
+    });
+
+    document.getElementById('arSpeedSlider').addEventListener('input', function() {
+      document.getElementById('arSpeedValue').textContent = this.value;
+    });
+
+    document.getElementById('toFovSlider').addEventListener('input', function() {
+      document.getElementById('toFovValue').textContent = this.value + '°';
+    });
+
+    document.getElementById('horizonSlider').addEventListener('input', function() {
+      document.getElementById('horizonValue').textContent = this.value;
+    });
+
+    document.getElementById('sceneIntervalSlider').addEventListener('input', function() {
+      document.getElementById('sceneIntervalValue').textContent = this.value + '秒';
+    });
+
+    document.getElementById('btnApplyAutoRotate').addEventListener('click', applyAutoRotate);
+    document.getElementById('btnApplyAutoScene').addEventListener('click', applyAutoScene);
+
+    document.querySelectorAll('#panoTypeSelector .pano-type-card').forEach(function(card) {
+      card.addEventListener('click', function() {
+        document.querySelectorAll('#panoTypeSelector .pano-type-card').forEach(function(c) { c.classList.remove('active'); });
+        card.classList.add('active');
+        setPanoType(card.getAttribute('data-type'));
+      });
+    });
+
+    document.querySelectorAll('.skin-btn').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        document.querySelectorAll('.skin-btn').forEach(function(b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        applySkin(btn.getAttribute('data-skin'));
+      });
+    });
+
+    document.querySelectorAll('.quality-btn').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        document.querySelectorAll('.quality-btn').forEach(function(b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        api.send('setQuality', { mode: btn.getAttribute('data-quality') });
+      });
+    });
+
+    document.getElementById('toolbarToggle').addEventListener('change', function() {
+      state.settings.toolbar = this.checked;
+      api.send('setProperty', { property: 'skin.toolbar', value: this.checked });
+    });
+
+    document.getElementById('thumbsToggle').addEventListener('change', function() {
+      state.settings.thumbs = this.checked;
+      api.send('setProperty', { property: 'skin.thumbs', value: this.checked });
+    });
+
+    document.getElementById('titleToggle').addEventListener('change', function() {
+      state.settings.title = this.checked;
+      api.send('setProperty', { property: 'skin.title', value: this.checked });
+    });
+
+    document.getElementById('bgMusicToggle').addEventListener('change', function() {
+      document.getElementById('bgMusicGroup').style.display = this.checked ? 'block' : 'none';
+      state.settings.bgMusicEnabled = this.checked;
+      // 切换即应用背景音乐设置到 tour.xml
+      applyBackgroundMusic(this.checked);
+    });
+
+    document.getElementById('btnUploadMusic').addEventListener('click', function() {
+      document.getElementById('bgMusicFileInput').click();
+    });
+
+    document.getElementById('bgMusicFileInput').addEventListener('change', function() {
+      if (this.files && this.files[0]) {
+        uploadBackgroundMusic(this.files[0]);
+        // 清空 input，便于重复上传同一文件
+        this.value = '';
+      }
+    });
+
+    document.getElementById('btnApplyBgMusic').addEventListener('click', function() {
+      applyBackgroundMusic(true);
+    });
+
+    document.getElementById('btnPlayMusic').addEventListener('click', function() {
+      var fileName = document.getElementById('bgMusicFileName').value.trim();
+      if (!fileName) { showToast('请输入背景音乐文件名', 'error'); return; }
+      var musicUrl = resolveTourAssetUrl('music/' + fileName);
+      api.send('playMusic', { url: musicUrl, volume: 0.8 });
+      showToast('开始播放背景音乐', 'info');
+    });
+
+    document.getElementById('btnStopMusic').addEventListener('click', function() {
+      api.send('stopMusic', {});
+      showToast('停止播放', 'info');
+    });
+
+    document.getElementById('hsTypeSelector').addEventListener('click', function(e) {
+      var btn = e.target.closest('.hotspot-type-btn');
+      if (!btn) return;
+      this.querySelectorAll('.hotspot-type-btn').forEach(function(b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+    });
+
+    document.getElementById('hsTargetSceneSelect').querySelector('.scene-select-trigger').addEventListener('click', function(e) {
+      e.stopPropagation();
+      var select = document.getElementById('hsTargetSceneSelect');
+      var dropdown = document.getElementById('hsTargetDropdown');
+      select.classList.toggle('open');
+      dropdown.style.display = select.classList.contains('open') ? 'block' : 'none';
+    });
+    // 点击外部关闭目标场景下拉菜单
+    document.addEventListener('click', function(e) {
+      var select = document.getElementById('hsTargetSceneSelect');
+      var dropdown = document.getElementById('hsTargetDropdown');
+      if (select && select.classList.contains('open') && !select.contains(e.target)) {
+        select.classList.remove('open');
+        if (dropdown) dropdown.style.display = 'none';
+      }
+    });
+
+    document.getElementById('hsCancelBtn').addEventListener('click', closeHotspotModal);
+    document.getElementById('hsSaveBtn').addEventListener('click', saveHotspotModal);
+    document.getElementById('hsDeleteBtn').addEventListener('click', function() {
+      if (state.selectedHotspot && state.selectedHotspot.id) {
+        deleteHotspot(state.selectedHotspot.id);
+      }
+    });
+
+    // ===== 热点图标选择器事件（krpano 默认图标集） =====
+    document.getElementById('hsIconSelect').addEventListener('click', function() {
+      openIconPicker();
+    });
+    document.getElementById('iconCancelBtn').addEventListener('click', closeIconPicker);
+    document.getElementById('iconApplyBtn').addEventListener('click', applyIconPicker);
+
+    document.getElementById('btnOpenFolder').addEventListener('click', function() {
+      if (!state.tourUrl) { showToast('未指定漫游URL', 'error'); return; }
+      backend.openFolder(state.tourUrl).then(function(data) {
+        if (data.success) showToast('已打开游览文件夹', 'success');
+        else showToast(data.message || '打开失败', 'error');
+      }).catch(function(err) { showToast('网络错误: ' + err.message, 'error'); });
+    });
+
+    document.getElementById('retryBtn').addEventListener('click', function() {
+      refreshTour();
+    });
+
+    document.querySelectorAll('.modal-overlay').forEach(function(overlay) {
+      overlay.addEventListener('click', function(e) {
+        if (e.target === overlay && overlay.id !== 'hotspotModal') {
+          overlay.classList.remove('show');
+        }
+      });
+    });
+  }
+
+  function loadScenesFromKrpano() {
+    api.request('getScenes', {}, 5000).then(function(response) {
+      var scenes = response.data || response.scenes || response || [];
+      if (Array.isArray(scenes)) {
+        state.scenes = scenes.map(function(s) {
+          return typeof s === 'string' ? { name: s, title: s } : s;
+        });
+        updateScenesUI();
+      }
+    }).catch(function(err) {
+      console.warn('Failed to load scenes:', err.message);
+    });
+  }
+
+  // 从后端 list-hotspots 读取跨所有 scene 的完整热点（权威带 sceneId 来源）
+  function loadAllHotspotsFromServer() {
+    if (!state.tourUrl) return Promise.resolve([]);
+    return backend.listHotspots(state.tourUrl).then(function(resp) {
+      if (resp && resp.success && Array.isArray(resp.data)) {
+        state.hotspots = resp.data.map(function(h) {
+          return {
+            id: h.id || h.name,
+            name: h.name || h.id,
+            title: h.title || h.name || h.id,
+            type: h.type || h.userType || 'info',
+            userType: h.userType || h.type || 'info',
+            // 归属 scene（关键修复：sceneId/scene 明确存在，save-tour 合并层即可按 scene 分组写回）
+            sceneId: h.sceneId || h.scene || state.currentScene || '',
+            scene: h.scene || h.sceneId || state.currentScene || '',
+            // 跳转目标 scene（与归属 scene 区分开）
+            targetScene: h.targetScene || h.linkedScene || (h.action && h.action.targetScene) || '',
+            ath: (h.ath !== undefined && h.ath !== null) ? Number(h.ath) : (Number(h.hlookat) || 0),
+            atv: (h.atv !== undefined && h.atv !== null) ? Number(h.atv) : (Number(h.vlookat) || 0),
+            // 图标和描述持久化字段（默认 'hotspot' = krpano 默认热点图标 ID）
+            icon: h.icon || h.userIcon || 'hotspot',
+            userIcon: h.userIcon || h.icon || 'hotspot',
+            description: h.description || h.userDesc || (h.action && h.action.desc) || '',
+            userDesc: h.userDesc || h.description || (h.action && h.action.desc) || '',
+            visible: (h.visible === false) ? false : true,
+            enabled: (h.enabled === false) ? false : true,
+            createdAt: h.createdAt || Date.now(),
+            updatedAt: h.updatedAt || Date.now()
+          };
+        });
+        updateHotspotList(document.getElementById('hotspotSearchInput').value);
+        return state.hotspots;
+      }
+      return state.hotspots;
+    }).catch(function(err) {
+      console.warn('loadAllHotspotsFromServer failed, fallback to krpano:', err && err.message);
+      // V3.0：网络失败时尝试从本地缓存恢复
+      return restoreFromLocalCache().then(function(restored) {
+        if (restored) {
+          showToast('网络异常，已从本地缓存恢复热点数据', 'warning');
+        }
+        return state.hotspots;
+      });
+    });
+  }
+
+  function loadHotspotsFromKrpano() {
+    api.request('getAllHotspots', {}, 5000).then(function(response) {
+      var hotspots = response.data || response.hotspots || response || [];
+      if (Array.isArray(hotspots)) {
+        // 过滤掉 krpano 皮肤内置热点（如 skin_webvr_next_scene, skin_webvr_prev_scene 等），
+        // 这些是皮肤导航控件，不是用户热点，不应出现在热点列表中，也不应被编辑/删除操作误触。
+        hotspots = hotspots.filter(function(h) {
+          var name = h.name || h.id || '';
+          return name.indexOf('skin_') !== 0;
+        });
+
+        // 优先合并后端已持久化 sceneId 的信息（保证编辑/保存流程的 scene 归属正确）
+        var serverMap = {};
+        (state.hotspots || []).forEach(function(s) { if (s && s.id) serverMap[s.id] = s; });
+
+        // krpano 的 getAllHotspots 只返回当前加载场景的热点（hotspot.count 只统计当前场景）。
+        // 如果直接替换 state.hotspots，其他场景的热点会从内存中丢失。
+        // 修复：先保留不在 krpano 返回列表中的热点（其他场景的），再合并当前场景的热点。
+        var krpanoIds = {};
+        hotspots.forEach(function(h) {
+          var id = h.name || h.id;
+          if (id) krpanoIds[id] = true;
+        });
+        // 同时过滤掉 state.hotspots 中的皮肤热点（防止历史残留）
+        var retainedFromOtherScenes = (state.hotspots || []).filter(function(h) {
+          if (!h || !h.id) return false;
+          if (h.id.indexOf('skin_') === 0) return false;
+          return !krpanoIds[h.id];
+        });
+
+        var currentSceneHotspots = hotspots.map(function(h) {
+          var id = h.name || h.id;
+          var prev = serverMap[id] || {};
+          // sceneId 优先级：服务器已持久化的 sceneId/scene → h.scene（krpano自定义归属，如 getAllHotspots 里设置）→ 当前 state.currentScene
+          var ownScene = prev.sceneId || prev.scene || h.scene || state.currentScene || '';
+          // targetScene 优先级：跳转目标 h.targetScene → prev.targetScene → 空
+          var tgtScene = h.targetScene || prev.targetScene || '';
+          return {
+            id: id,
+            name: h.name || id,
+            title: h.title || h.name || id,
+            type: h.type || prev.type || 'info',
+            userType: h.userType || prev.userType || h.type || 'info',
+            sceneId: ownScene,
+            scene: ownScene,
+            targetScene: tgtScene,
+            ath: (h.ath !== undefined && h.ath !== null) ? Number(h.ath) : (Number(h.hlookat) || 0),
+            atv: (h.atv !== undefined && h.atv !== null) ? Number(h.atv) : (Number(h.vlookat) || 0),
+            icon: h.icon || prev.icon || 'hotspot',
+            userIcon: h.userIcon || prev.userIcon || h.icon || 'hotspot',
+            description: h.description || prev.description || '',
+            userDesc: h.userDesc || prev.userDesc || h.description || '',
+            visible: (h.visible === false) ? false : (prev.visible === false ? false : true),
+            enabled: (h.enabled === false) ? false : (prev.enabled === false ? false : true),
+            createdAt: prev.createdAt || Date.now(),
+            updatedAt: prev.updatedAt || Date.now()
+          };
+        });
+
+        // 合并：其他场景保留的热点 + 当前场景从 krpano 获取的热点
+        state.hotspots = retainedFromOtherScenes.concat(currentSceneHotspots);
+        updateHotspotList(document.getElementById('hotspotSearchInput').value);
+      }
+    }).catch(function(err) {
+      console.warn('Failed to load hotspots from krpano:', err.message);
+    });
+  }
+
+  // 场景切换后重建该场景的热点
+  // 原因：krpano 的 addhotspot 创建的热点默认 keep=false，loadscene 切换场景时会被自动清除。
+  // 修复：sceneLoaded 时从 state.hotspots 筛选当前场景的热点，通过 hotspotCreateAt 重新创建。
+  // 注意：hotspotCreateAt 内部会先 removehotspot 再 addhotspot，所以不需要检查热点是否已存在。
+  /**
+   * 规则5固定执行流程（每次切场景必跑）：
+   *   1. 清空当前所有动态热点（hs_ 前缀），防止残留、重复、错位
+   *   2. 获取当前最新激活的场景名称
+   *   3. 从存储中筛选「只属于当前场景」的所有热点数据
+   *   4. 循环批量 addhotspot 重建当前场景所有热点
+   */
+  var _recreateTimer = null; // debounce 防止 onnewpano + onloadcomplete 双触发重复重建
+  function recreateHotspotsForScene(sceneName) {
+    if (!sceneName || !state.krpanoReady) return;
+
+    // debounce：500ms 内多次调用只执行最后一次（防止 onnewpano + onloadcomplete 双触发）
+    if (_recreateTimer) clearTimeout(_recreateTimer);
+    _recreateTimer = setTimeout(function() {
+      _recreateTimer = null;
+      _doRecreateHotspots(sceneName);
+    }, 200);
+  }
+
+  function _doRecreateHotspots(sceneName) {
+    // ===== 步骤1：清空当前所有动态热点（hs_ 前缀），防止残留、重复、错位 =====
+    try {
+      api.send('clearDynamicHotspots', {});
+    } catch (e) {
+      console.warn('[recreateHotspotsForScene] clearDynamicHotspots failed:', e && e.message);
+    }
+
+    // ===== 步骤2：获取当前最新激活的场景名称 =====
+    // sceneName 参数即为当前场景名称
+
+    // ===== 步骤3：从存储中筛选「只属于当前场景」的所有热点数据 =====
+    var sceneHotspots = (state.hotspots || []).filter(function(h) {
+      return h && h.id && h.id.indexOf('skin_') !== 0 &&
+             (h.sceneId === sceneName || h.scene === sceneName);
+    });
+
+    // 即使当前场景没有热点，也已完成清空步骤（确保旧场景热点不残留）
+
+    // ===== 步骤4：循环批量 addhotspot 重建当前场景所有热点 =====
+    if (sceneHotspots.length === 0) {
+      console.log('[recreateHotspotsForScene] 场景 ' + sceneName + ' 无热点，已清空旧热点');
+      return;
+    }
+
+    sceneHotspots.forEach(function(h) {
+      // hotspotCreateAt 内部会先 removehotspot 避免冲突
+      try {
+        api.send('hotspotCreateAt', {
+          id: h.id,
+          name: h.title || h.name || h.id,
+          ath: h.ath || 0,
+          atv: h.atv || 0,
+          targetScene: h.targetScene || '',
+          sceneId: h.sceneId || h.scene || sceneName || '',
+          type: h.type || h.userType || 'info',
+          icon: h.userIcon || h.icon || 'hotspot',
+          description: h.userDesc || h.description || ''
+        });
+      } catch (e) {
+        console.warn('[recreateHotspotsForScene] 创建热点失败: id=' + h.id + ', err=' + (e && e.message));
+      }
+    });
+
+    // 重建后应用热点状态视觉
+    setTimeout(function() {
+      try { HotspotStateManager.applyAllVisualStates(); } catch (e) {}
+    }, 300);
+
+    console.log('[recreateHotspotsForScene] 场景 ' + sceneName + ' 重建 ' + sceneHotspots.length + ' 个热点');
+  }
+
+  function setupMessageListener() {
+    window.addEventListener('message', function(e) {
+      if (!e.data || !e.data.source) return;
+      if (e.data.source !== 'krpano-tour') return;
+      var data = e.data.data || e.data;
+      var type = e.data.type || data.type;
+
+      if (type === 'krpanoReady') {
+        state.krpanoReady = true;
+        loadingOverlay.classList.add('hidden');
+        setStatus('就绪');
+        showToast('VR漫游加载完成', 'success');
+        // 场景列表+服务器全量热点（先 loadAllHotspotsFromServer 回填 sceneId）
+        setTimeout(function() { loadScenesFromKrpano(); }, 500);
+        setTimeout(function() {
+          Promise.resolve()
+            .then(function() { return loadAllHotspotsFromServer(); })
+            .then(function() {
+              // 首次加载时也重建当前场景的热点
+              if (state.currentScene) recreateHotspotsForScene(state.currentScene);
+              loadHotspotsFromKrpano();
+            });
+        }, 800);
+      } else if (type === 'viewChanged') {
+        if (data.fov !== undefined) state.viewParams.fov = data.fov;
+        if (data.hlookat !== undefined) state.viewParams.hlookat = data.hlookat;
+        if (data.vlookat !== undefined) state.viewParams.vlookat = data.vlookat;
+        updateViewUI();
+        // 渲染优化：视口剔除 + 懒加载
+        onViewChangedEnhanced(state.viewParams);
+      } else if (type === 'sceneLoaded') {
+        // 兼容：新 tour.html 用 sceneName/sceneTitle，旧版用 scene
+        var sn = data.sceneName || data.scene;
+        // V3.2 修复：如果消息中未携带场景名，从 krpano iframe 同步获取
+        if (!sn) {
+          try {
+            var _sw = frame.contentWindow;
+            if (_sw && _sw.krpanoAPI) { sn = _sw.krpanoAPI.get('xml.scene') || ''; }
+          } catch (e) {}
+        }
+        if (sn) {
+          state.currentScene = sn;
+          // 游览轨迹：记录场景进入
+          onSceneChangedEnhanced(sn);
+          updateScenesUI(document.getElementById('sceneSearchInput').value);
+          // sceneLoaded 时也补一次服务器全量（确保未加载过的 scene 热点 sceneId 也补齐）
+          // 然后从 state.hotspots 重建当前场景的热点（krpano 的 addhotspot 创建的热点 keep=false，切换场景时被清除）
+          Promise.resolve()
+            .then(function() { return loadAllHotspotsFromServer(); })
+            .then(function() {
+              recreateHotspotsForScene(sn);
+              loadHotspotsFromKrpano();
+            });
+          setStatus('当前场景: ' + (data.sceneTitle || sn));
+        }
+      } else if (type === 'hotspotCreated' || type === 'hotspotUpdated') {
+        // 创建/更新后先服务器读取最新持久化值（sceneId 已补齐），再合并 krpano 实时属性
+        Promise.resolve()
+          .then(function() { return loadAllHotspotsFromServer(); })
+          .then(function() { loadHotspotsFromKrpano(); });
+      } else if (type === 'hotspotClicked') {
+        // V3.0：热点被点击 → 游览轨迹记录 + 状态管理
+        if (data.hotspotId) {
+          onHotspotClicked(data.hotspotId, data.hotspotName, data.sceneId);
+          // 更新热点列表（状态徽章变化）
+          updateHotspotList(document.getElementById('hotspotSearchInput').value);
+        }
+      } else if (type === 'hotspotDeleted') {
+        if (data.hotspotName) {
+          state.hotspots = state.hotspots.filter(function(h) { return h.id !== data.hotspotName; });
+          updateHotspotList(document.getElementById('hotspotSearchInput').value);
+        }
+      }
+    });
+
+    // iframe 加载完成后：如果 postMessage 桥接不可用（用户 tour.html 为旧版或 initKrpano 异常），
+    // 则主动探测 iframe 内容，判断 tour.xml 是否已成功加载，关闭 loading 遮罩。
+    // V3.1 增强：load 事件触发后 2s/5s 渐进探测，防止 krpano ready 回调异常导致卡死 30 秒
+    function probeIframeReady(tier) {
+      if (state.krpanoReady) return;
+      try {
+        var win = frame.contentWindow;
+        var doc = frame.contentDocument || (win && win.document);
+        if (!doc || !doc.body) return false;
+        // 探测 1：iframe 内存在 krpanoReady 变量或 krpanoAPI
+        var hasKrpanoReady = false;
+        try { hasKrpanoReady = !!(win && (win.krpanoReady || win.krpanoAPI)); } catch (e) {}
+        // 探测 2：DOM 中有 pano 元素且内部脚本/元素包含 krpano 标识
+        var hasPano = doc.getElementById('pano') !== null ||
+                      /krpano/i.test(doc.body.innerHTML.substring(0, 3000));
+        // 探测 3：krpano-loading 已隐藏（说明 tour-template.html 的 onready 至少执行过）
+        var loadingHidden = false;
+        try {
+          var el = doc.getElementById('krpano-loading');
+          if (el) loadingHidden = /hidden/.test(el.className || '');
+        } catch (e) {}
+        if (hasKrpanoReady || loadingHidden || (hasPano && tier >= 2)) {
+          state.krpanoReady = true;
+          loadingOverlay.classList.add('hidden');
+          if (hasKrpanoReady || loadingHidden) {
+            setStatus('就绪');
+            showToast('VR漫游加载完成（探测模式）', 'success');
+            setTimeout(function() { loadScenesFromKrpano(); }, 500);
+            setTimeout(function() {
+              Promise.resolve()
+                .then(function() { return loadAllHotspotsFromServer(); })
+                .then(function() {
+                  if (state.currentScene) recreateHotspotsForScene(state.currentScene);
+                  loadHotspotsFromKrpano();
+                });
+            }, 800);
+          } else {
+            setStatus('就绪（只读模式）');
+            showToast('VR漫游已加载（基础预览）', 'info');
+          }
+          return true;
+        }
+      } catch (e) {
+        // 跨域或其他异常，忽略，由渐进探测+超时逻辑处理
+      }
+      return false;
+    }
+    frame.addEventListener('load', function() {
+      if (state.krpanoReady) return;
+      // 首次探测（立即）
+      probeIframeReady(1);
+      // 2 秒后二次探测（覆盖 krpano 尚未完全初始化的情形）
+      setTimeout(function() { probeIframeReady(2); }, 2000);
+      // 5 秒后三次探测（覆盖 tour.xml 较大导致初始化延迟的场景）
+      setTimeout(function() { probeIframeReady(3); }, 5000);
+    });
+
+    // 10 秒超时（V3.1 缩短：避免用户空等 30 秒）：无论是否收到 krpanoReady，关闭 loading 遮罩
+    var loadTimeout = setTimeout(function() {
+      if (!state.krpanoReady) {
+        // 关闭前再最后试一次探测
+        if (!probeIframeReady(4)) {
+          loadingOverlay.classList.add('hidden');
+          errorOverlay.classList.add('show');
+          document.getElementById('errorDesc').textContent = '加载超时，请检查文件是否存在或网络连接是否正常。可尝试刷新页面重试。';
+          setStatus('加载超时');
+        }
+      }
+    }, 10000);
+  }
+
+  function setupKeyboardShortcuts() {
+    window.addEventListener('keydown', function(e) {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      var key = e.key.toLowerCase();
+      var sectionMap = { '1': 'view', '2': 'scene', '3': 'hotspot', '4': 'pano', '5': 'tour', '6': 'settings', '7': 'help' };
+      if (sectionMap[key]) {
+        switchSection(sectionMap[key]);
+        e.preventDefault();
+      } else if (key === 'r') {
+        api.send('resetView', {});
+        showToast('视角已重置', 'info');
+      } else if (key === 'f') {
+        api.send('toggleFullscreen', {});
+      } else if (key === 's' && (e.ctrlKey || e.metaKey)) {
+        saveTour();
+        e.preventDefault();
+      }
+    });
+  }
+
+  function init() {
+    var tourUrl = getQueryParam('tour') || getQueryParam('tourUrl');
+    if (!tourUrl) {
+      emptyOverlay.classList.add('show');
+      bindEvents();
+      setupMessageListener();
+      setupKeyboardShortcuts();
+      return;
+    }
+    state.tourUrl = tourUrl;
+    document.getElementById('projectSubtitle').textContent = tourUrl;
+    loadingOverlay.classList.remove('hidden');
+    errorOverlay.classList.remove('show');
+    emptyOverlay.classList.remove('show');
+    setStatus('准备加载VR漫游...');
+
+    // V3.1：bindEvents/setupKeyboardShortcuts 异常不得阻断 setupMessageListener 和 loadTourHtml
+    try { bindEvents(); } catch (e) { console.error('[init] bindEvents err:', e); }
+    try { setupMessageListener(); } catch (e) { console.error('[init] setupMessageListener err:', e); }
+    try { setupKeyboardShortcuts(); } catch (e) { console.error('[init] setupKeyboardShortcuts err:', e); }
+
+    // 先同步 tour.html（确保 postMessage 桥接存在），再加载 iframe
+    // V3.1：syncTourHtml 失败不阻塞 loadTourHtml（catch 分支也调用）
+    backend.syncTourHtml(tourUrl).then(function(result) {
+      if (result && result.success) {
+        setStatus('漫游模板已同步，正在加载...');
+      } else {
+        console.warn('tour.html 同步失败，使用现有文件继续加载:', result && result.message);
+      }
+      loadTourHtml(tourUrl);
+    }).catch(function(err) {
+      console.warn('同步接口调用失败，使用现有 tour.html 继续加载:', err);
+      loadTourHtml(tourUrl);
+    });
+
+    // 加载小行星开场当前值并同步到 UI（不阻塞漫游加载）
+    try { loadLittlePlanetState(); } catch (e) { console.error('[init] loadLittlePlanetState err:', e); }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+
+  /* ================================================================
+   * 热点功能增强模块 V2.0
+   * 包含 5 个子模块：
+   *   1. HotspotStateManager    — 热点状态管理（未浏览/已浏览/激活/禁用）
+   *   2. TourTrajectoryTracker  — 游览轨迹记录（访问顺序/停留时长/时间戳）
+   *   3. LocalCacheManager      — IndexedDB 本地缓存（断线恢复/数据备份）
+   *   4. IncrementalSyncManager — 增量保存（仅传变更数据/原子性保证）
+   *   5. HotspotRenderOptimizer — 渲染性能优化（视口剔除/rAF节流/懒加载）
+   * ================================================================ */
+
+  // ==================== 1. HotspotStateManager ====================
+  var HotspotStateManager = (function() {
+    var STATES = { UNVIEWED: 'unviewed', VIEWED: 'viewed', ACTIVE: 'active', DISABLED: 'disabled' };
+    var STORAGE_KEY = 'VRPANO_hs_states';
+    var stateMap = {}; // { hotspotId: { state, viewCount, lastVisited } }
+
+    function init() {
+      restore();
+    }
+    function getState(hsId) {
+      var s = stateMap[hsId];
+      return s ? s.state : STATES.UNVIEWED;
+    }
+    function getViewCount(hsId) {
+      var s = stateMap[hsId];
+      return s ? s.viewCount : 0;
+    }
+    function setState(hsId, state) {
+      if (!stateMap[hsId]) stateMap[hsId] = { state: STATES.UNVIEWED, viewCount: 0, lastVisited: null };
+      stateMap[hsId].state = state;
+      persist();
+    }
+    function markViewed(hsId) {
+      if (!stateMap[hsId]) stateMap[hsId] = { state: STATES.UNVIEWED, viewCount: 0, lastVisited: null };
+      if (stateMap[hsId].state === STATES.UNVIEWED) {
+        stateMap[hsId].state = STATES.VIEWED;
+      }
+      stateMap[hsId].viewCount = (stateMap[hsId].viewCount || 0) + 1;
+      stateMap[hsId].lastVisited = Date.now();
+      persist();
+      applyVisualState(hsId);
+    }
+    function markActive(hsId) {
+      // 先清除其他 active
+      Object.keys(stateMap).forEach(function(id) {
+        if (stateMap[id].state === STATES.ACTIVE) stateMap[id].state = STATES.VIEWED;
+      });
+      if (!stateMap[hsId]) stateMap[hsId] = { state: STATES.VIEWED, viewCount: 0, lastVisited: null };
+      stateMap[hsId].state = STATES.ACTIVE;
+      persist();
+      applyVisualState(hsId);
+    }
+    function markDisabled(hsId) {
+      setState(hsId, STATES.DISABLED);
+      applyVisualState(hsId);
+    }
+    function resetAll() {
+      stateMap = {};
+      persist();
+    }
+    /** 将状态视觉应用到 krpano 热点：alpha/scale/颜色叠加 */
+    function applyVisualState(hsId) {
+      if (!state.krpanoReady) return;
+      var st = getState(hsId);
+      try {
+        switch (st) {
+          case STATES.VIEWED:
+            api.send('setProperty', { property: 'hotspot[' + hsId + '].alpha', value: 0.85 });
+            api.send('setProperty', { property: 'hotspot[' + hsId + '].scale', value: 1.0 });
+            break;
+          case STATES.ACTIVE:
+            api.send('setProperty', { property: 'hotspot[' + hsId + '].alpha', value: 1.0 });
+            api.send('setProperty', { property: 'hotspot[' + hsId + '].scale', value: 1.3 });
+            break;
+          case STATES.DISABLED:
+            api.send('setProperty', { property: 'hotspot[' + hsId + '].alpha', value: 0.35 });
+            api.send('setProperty', { property: 'hotspot[' + hsId + '].enabled', value: false });
+            break;
+          default: // UNVIEWED
+            api.send('setProperty', { property: 'hotspot[' + hsId + '].alpha', value: 1.0 });
+            api.send('setProperty', { property: 'hotspot[' + hsId + '].scale', value: 1.0 });
+        }
+      } catch (e) { /* krpano 未就绪可忽略 */ }
+    }
+    function applyAllVisualStates() {
+      if (!state.hotspots) return;
+      state.hotspots.forEach(function(h) {
+        if (h && h.id && h.id.indexOf('skin_') !== 0) applyVisualState(h.id);
+      });
+    }
+    function persist() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(stateMap)); } catch (e) {}
+    }
+    function restore() {
+      try {
+        var raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) stateMap = JSON.parse(raw) || {};
+      } catch (e) { stateMap = {}; }
+    }
+    function getStateLabel(st) {
+      return { unviewed: '未浏览', viewed: '已浏览', active: '激活', disabled: '禁用' }[st] || '未浏览';
+    }
+    return {
+      STATES: STATES, init: init, getState: getState, getViewCount: getViewCount,
+      setState: setState, markViewed: markViewed, markActive: markActive, markDisabled: markDisabled,
+      resetAll: resetAll, applyVisualState: applyVisualState, applyAllVisualStates: applyAllVisualStates,
+      getStateLabel: getStateLabel
+    };
+  })();
+
+  // ==================== 2. TourTrajectoryTracker ====================
+  var TourTrajectoryTracker = (function() {
+    var STORAGE_KEY = 'VRPANO_tour_trajectory';
+    var session = null;       // 当前游览会话
+    var currentSceneEnter = 0; // 当前场景进入时间戳
+    var currentSceneName = '';
+    var currentHotspotId = null;
+    var currentHotspotEnter = 0;
+
+    function init() {
+      restore();
+      if (!session) startSession();
+    }
+    function startSession() {
+      session = {
+        sessionId: 'tour_' + Date.now(),
+        startTime: Date.now(),
+        endTime: null,
+        entries: [],          // [{ hotspotId, hotspotName, sceneId, visitOrder, enterTime, exitTime, dwellMs }]
+        scenesVisited: [],     // [{ sceneName, enterTime, exitTime, dwellMs }]
+        totalDwellMs: 0
+      };
+      persist();
+    }
+    function onSceneEnter(sceneName) {
+      if (!session) startSession();
+      // 先关闭上一个场景
+      if (currentSceneName && currentSceneName !== sceneName) {
+        onSceneLeave(currentSceneName);
+      }
+      currentSceneName = sceneName;
+      currentSceneEnter = Date.now();
+    }
+    function onSceneLeave(sceneName) {
+      if (!session || !currentSceneName) return;
+      var now = Date.now();
+      var dwell = now - currentSceneEnter;
+      session.scenesVisited.push({
+        sceneName: currentSceneName, enterTime: currentSceneEnter, exitTime: now, dwellMs: dwell
+      });
+      // 同时关闭当前热点
+      if (currentHotspotId) onHotspotLeave(currentHotspotId);
+      session.totalDwellMs += dwell;
+      persist();
+    }
+    function onHotspotVisit(hotspotId, hotspotName, sceneId) {
+      if (!session) startSession();
+      // 先关闭上一个热点
+      if (currentHotspotId && currentHotspotId !== hotspotId) {
+        onHotspotLeave(currentHotspotId);
+      }
+      currentHotspotId = hotspotId;
+      currentHotspotEnter = Date.now();
+      // 标记为已浏览 + 激活
+      HotspotStateManager.markViewed(hotspotId);
+      HotspotStateManager.markActive(hotspotId);
+      var entry = {
+        hotspotId: hotspotId,
+        hotspotName: hotspotName || hotspotId,
+        sceneId: sceneId || currentSceneName,
+        visitOrder: session.entries.length + 1,
+        enterTime: currentHotspotEnter,
+        exitTime: null,
+        dwellMs: 0
+      };
+      session.entries.push(entry);
+      persist();
+      renderUI();
+    }
+    function onHotspotLeave(hotspotId) {
+      if (!session || !currentHotspotId) return;
+      var now = Date.now();
+      // 更最后一条匹配的 entry
+      for (var i = session.entries.length - 1; i >= 0; i--) {
+        if (session.entries[i].hotspotId === hotspotId && session.entries[i].exitTime === null) {
+          session.entries[i].exitTime = now;
+          session.entries[i].dwellMs = now - session.entries[i].enterTime;
+          break;
+        }
+      }
+      // 热点从激活回到已浏览
+      if (HotspotStateManager.getState(hotspotId) === HotspotStateManager.STATES.ACTIVE) {
+        HotspotStateManager.setState(hotspotId, HotspotStateManager.STATES.VIEWED);
+      }
+      currentHotspotId = null;
+      currentHotspotEnter = 0;
+      persist();
+      renderUI();
+    }
+    function getSession() { return session; }
+    function getVisitedHotspotIds() {
+      if (!session) return [];
+      var ids = {};
+      session.entries.forEach(function(e) { ids[e.hotspotId] = true; });
+      return Object.keys(ids);
+    }
+    function getVisitedSceneNames() {
+      if (!session) return [];
+      var names = {};
+      if (currentSceneName) names[currentSceneName] = true;
+      session.scenesVisited.forEach(function(s) { names[s.sceneName] = true; });
+      return Object.keys(names);
+    }
+    function getTotalDwellMs() {
+      if (!session) return 0;
+      var total = session.totalDwellMs;
+      if (currentSceneEnter) total += (Date.now() - currentSceneEnter);
+      return total;
+    }
+    function clear() {
+      session = null;
+      currentSceneEnter = 0;
+      currentSceneName = '';
+      currentHotspotId = null;
+      currentHotspotEnter = 0;
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      renderUI();
+    }
+    function persist() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(session)); } catch (e) {}
+    }
+    function restore() {
+      try {
+        var raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) session = JSON.parse(raw);
+      } catch (e) { session = null; }
+    }
+    function formatDuration(ms) {
+      if (ms < 1000) return ms + 'ms';
+      if (ms < 60000) return (ms / 1000).toFixed(1) + 's';
+      var m = Math.floor(ms / 60000);
+      var s = Math.floor((ms % 60000) / 1000);
+      return m + 'm' + s + 's';
+    }
+    function renderUI() {
+      var listEl = document.getElementById('trajectoryList');
+      if (!listEl) return;
+      var visitedIds = getVisitedHotspotIds();
+      var totalHotspots = (state.hotspots || []).filter(function(h) { return h && h.id && h.id.indexOf('skin_') !== 0; }).length;
+      var visitedScenes = getVisitedSceneNames();
+      var totalTime = getTotalDwellMs();
+      // 统计卡片
+      document.getElementById('trajVisitedCount').textContent = visitedIds.length;
+      document.getElementById('trajTotalCount').textContent = totalHotspots;
+      document.getElementById('trajSceneCount').textContent = visitedScenes.length;
+      document.getElementById('trajTotalTime').textContent = formatDuration(totalTime);
+      // 进度条
+      var progress = totalHotspots > 0 ? Math.round((visitedIds.length / totalHotspots) * 100) : 0;
+      document.getElementById('trajProgressText').textContent = progress + '%';
+      document.getElementById('trajProgressFill').style.width = progress + '%';
+      // 访问历史列表
+      if (!session || session.entries.length === 0) {
+        listEl.innerHTML = '<div class="trajectory-empty">尚无游览记录，切换场景或点击热点后将自动记录</div>';
+        return;
+      }
+      var html = '';
+      var recent = session.entries.slice(-30).reverse(); // 最近30条，倒序
+      recent.forEach(function(e) {
+        var time = new Date(e.enterTime);
+        var timeStr = time.getHours().toString().padStart(2, '0') + ':' +
+                      time.getMinutes().toString().padStart(2, '0') + ':' +
+                      time.getSeconds().toString().padStart(2, '0');
+        var dwell = e.dwellMs > 0 ? formatDuration(e.dwellMs) : (e.exitTime === null ? '游览中...' : '0s');
+        html += '<div class="trajectory-entry">' +
+          '<div class="trajectory-entry-order">' + e.visitOrder + '</div>' +
+          '<div class="trajectory-entry-info">' +
+            '<div class="trajectory-entry-name">' + (e.hotspotName || e.hotspotId) + '</div>' +
+            '<div class="trajectory-entry-meta">' + (e.sceneId || '') + ' · ' + timeStr + '</div>' +
+          '</div>' +
+          '<div class="trajectory-entry-dwell">' + dwell + '</div>' +
+        '</div>';
+      });
+      listEl.innerHTML = html;
+    }
+    function exportJSON() {
+      if (!session) return '{}';
+      return JSON.stringify(session, null, 2);
+    }
+    return {
+      init: init, onSceneEnter: onSceneEnter, onSceneLeave: onSceneLeave,
+      onHotspotVisit: onHotspotVisit, onHotspotLeave: onHotspotLeave,
+      getSession: getSession, getVisitedHotspotIds: getVisitedHotspotIds,
+      getVisitedSceneNames: getVisitedSceneNames, getTotalDwellMs: getTotalDwellMs,
+      clear: clear, renderUI: renderUI, exportJSON: exportJSON, formatDuration: formatDuration
+    };
+  })();
+
+  // ==================== 3. LocalCacheManager (IndexedDB) ====================
+  var LocalCacheManager = (function() {
+    var DB_NAME = 'VRPanoCache';
+    var DB_VERSION = 1;
+    var db = null;
+    var STORE_HOTSPOTS = 'hotspots';   // key: tourUrl+":"+hotspotId
+    var STORE_SESSIONS = 'sessions';   // key: sessionId
+    var STORE_META = 'meta';           // key: tourUrl, value: { lastSync, version, hotspotIds }
+
+    function init() {
+      return new Promise(function(resolve, reject) {
+        if (!window.indexedDB) { console.warn('[LocalCache] IndexedDB 不支持，降级 localStorage'); resolve(false); return; }
+        try {
+          var req = indexedDB.open(DB_NAME, DB_VERSION);
+          req.onupgradeneeded = function(e) {
+            var d = e.target.result;
+            if (!d.objectStoreNames.contains(STORE_HOTSPOTS)) d.createObjectStore(STORE_HOTSPOTS, { keyPath: 'cacheKey' });
+            if (!d.objectStoreNames.contains(STORE_SESSIONS)) d.createObjectStore(STORE_SESSIONS, { keyPath: 'sessionId' });
+            if (!d.objectStoreNames.contains(STORE_META)) d.createObjectStore(STORE_META);
+          };
+          req.onsuccess = function(e) { db = e.target.result; resolve(true); };
+          req.onerror = function(e) { console.warn('[LocalCache] 打开失败:', e.target.error); resolve(false); };
+        } catch (e) { console.warn('[LocalCache] 初始化异常:', e); resolve(false); }
+      });
+    }
+    function _tx(store, mode) {
+      if (!db) return null;
+      return db.transaction(store, mode).objectStore(store);
+    }
+    /** 缓存热点列表到 IndexedDB */
+    function cacheHotspots(tourUrl, hotspots) {
+      if (!db || !tourUrl || !Array.isArray(hotspots)) return Promise.resolve(false);
+      return new Promise(function(resolve) {
+        try {
+          var tx = db.transaction([STORE_HOTSPOTS, STORE_META], 'readwrite');
+          var store = tx.objectStore(STORE_HOTSPOTS);
+          // 先删除该 tourUrl 的旧缓存
+          var range = IDBKeyRange.bound(tourUrl + ':', tourUrl + ':\uffff');
+          store.openCursor(range).onsuccess = function(e) {
+            var cursor = e.target.result;
+            if (cursor) { store.delete(cursor.primaryKey); cursor.continue(); }
+            else {
+              // 写入新数据
+              hotspots.forEach(function(h) {
+                if (!h || !h.id) return;
+                store.put({ cacheKey: tourUrl + ':' + h.id, tourUrl: tourUrl, hotspot: h, cachedAt: Date.now() });
+              });
+            }
+          };
+          // 更新元数据
+          var metaStore = tx.objectStore(STORE_META);
+          metaStore.put({ lastSync: Date.now(), version: 2, hotspotIds: hotspots.map(function(h) { return h.id; }) }, tourUrl);
+          tx.oncomplete = function() { resolve(true); };
+          tx.onerror = function() { resolve(false); };
+        } catch (e) { resolve(false); }
+      });
+    }
+    /** 从 IndexedDB 读取缓存的热点列表 */
+    function getCachedHotspots(tourUrl) {
+      if (!db || !tourUrl) return Promise.resolve([]);
+      return new Promise(function(resolve) {
+        try {
+          var results = [];
+          var range = IDBKeyRange.bound(tourUrl + ':', tourUrl + ':\uffff');
+          var store = _tx(STORE_HOTSPOTS, 'readonly');
+          if (!store) { resolve([]); return; }
+          store.openCursor(range).onsuccess = function(e) {
+            var cursor = e.target.result;
+            if (cursor) { results.push(cursor.value.hotspot); cursor.continue(); }
+            else resolve(results);
+          };
+          store.openCursor(range).onerror = function() { resolve([]); };
+        } catch (e) { resolve([]); }
+      });
+    }
+    /** 获取缓存元数据（最后同步时间等） */
+    function getMeta(tourUrl) {
+      if (!db || !tourUrl) return Promise.resolve(null);
+      return new Promise(function(resolve) {
+        try {
+          var store = _tx(STORE_META, 'readonly');
+          if (!store) { resolve(null); return; }
+          var req = store.get(tourUrl);
+          req.onsuccess = function(e) { resolve(e.target.result || null); };
+          req.onerror = function() { resolve(null); };
+        } catch (e) { resolve(null); }
+      });
+    }
+    /** 缓存游览会话 */
+    function cacheSession(sessionData) {
+      if (!db || !sessionData || !sessionData.sessionId) return Promise.resolve(false);
+      return new Promise(function(resolve) {
+        try {
+          var store = _tx(STORE_SESSIONS, 'readwrite');
+          if (!store) { resolve(false); return; }
+          store.put({ sessionId: sessionData.sessionId, data: sessionData, cachedAt: Date.now() });
+          store.transaction.oncomplete = function() { resolve(true); };
+          store.transaction.onerror = function() { resolve(false); };
+        } catch (e) { resolve(false); }
+      });
+    }
+    /** 清除指定 tourUrl 的缓存 */
+    function clearCache(tourUrl) {
+      if (!db || !tourUrl) return Promise.resolve(false);
+      return new Promise(function(resolve) {
+        try {
+          var tx = db.transaction([STORE_HOTSPOTS, STORE_META], 'readwrite');
+          var store = tx.objectStore(STORE_HOTSPOTS);
+          var range = IDBKeyRange.bound(tourUrl + ':', tourUrl + ':\uffff');
+          store.openCursor(range).onsuccess = function(e) {
+            var cursor = e.target.result;
+            if (cursor) { store.delete(cursor.primaryKey); cursor.continue(); }
+          };
+          tx.objectStore(STORE_META).delete(tourUrl);
+          tx.oncomplete = function() { resolve(true); };
+          tx.onerror = function() { resolve(false); };
+        } catch (e) { resolve(false); }
+      });
+    }
+    return {
+      init: init, cacheHotspots: cacheHotspots, getCachedHotspots: getCachedHotspots,
+      getMeta: getMeta, cacheSession: cacheSession, clearCache: clearCache
+    };
+  })();
+
+  // ==================== 4. IncrementalSyncManager ====================
+  var IncrementalSyncManager = (function() {
+    var dirty = { added: {}, modified: {}, deleted: {} };
+    var version = 1; // 数据版本号，向后兼容
+
+    function markAdded(hotspot) {
+      if (!hotspot || !hotspot.id) return;
+      dirty.added[hotspot.id] = hotspot;
+      delete dirty.modified[hotspot.id];
+      delete dirty.deleted[hotspot.id];
+    }
+    function markModified(hotspot) {
+      if (!hotspot || !hotspot.id) return;
+      if (dirty.added[hotspot.id]) {
+        dirty.added[hotspot.id] = hotspot; // 已在 added 中，直接更新
+      } else {
+        dirty.modified[hotspot.id] = hotspot;
+      }
+      delete dirty.deleted[hotspot.id];
+    }
+    function markDeleted(hotspotId) {
+      if (!hotspotId) return;
+      dirty.deleted[hotspotId] = true;
+      delete dirty.added[hotspotId];
+      delete dirty.modified[hotspotId];
+    }
+    function hasChanges() {
+      return Object.keys(dirty.added).length > 0 ||
+             Object.keys(dirty.modified).length > 0 ||
+             Object.keys(dirty.deleted).length > 0;
+    }
+    function getChangeSet() {
+      return {
+        version: version,
+        added: Object.keys(dirty.added).map(function(k) { return dirty.added[k]; }),
+        modified: Object.keys(dirty.modified).map(function(k) { return dirty.modified[k]; }),
+        deleted: Object.keys(dirty.deleted)
+      };
+    }
+    function clear() {
+      dirty = { added: {}, modified: {}, deleted: {} };
+    }
+    /** 增量同步：将变更集发送到后端，失败时回滚到本地缓存 */
+    function sync(tourUrl) {
+      if (!tourUrl || !hasChanges()) return Promise.resolve({ success: true, skipped: true });
+      var changeSet = getChangeSet();
+      // 先写入本地缓存（原子性保证：先本地后远程）
+      var hotspotsToCache = changeSet.added.concat(changeSet.modified);
+      return LocalCacheManager.cacheHotspots(tourUrl, state.hotspots || []).then(function() {
+        // 发送增量变更到后端
+        return fetch('/eidit/save-tour-incremental', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tourUrl: tourUrl, changes: changeSet })
+        }).then(function(resp) { return resp.json(); });
+      }).then(function(data) {
+        if (data && data.success) { clear(); }
+        return data || { success: false, message: '空响应' };
+      }).catch(function(err) {
+        // 网络失败：保留 dirty 标记，下次重试
+        console.warn('[IncrementalSync] 增量保存失败，保留变更标记:', err);
+        return { success: false, message: err.message, cached: true };
+      });
+    }
+    return {
+      markAdded: markAdded, markModified: markModified, markDeleted: markDeleted,
+      hasChanges: hasChanges, getChangeSet: getChangeSet, clear: clear, sync: sync,
+      getVersion: function() { return version; }
+    };
+  })();
+
+  // ==================== 5. HotspotRenderOptimizer ====================
+  var HotspotRenderOptimizer = (function() {
+    var rafId = null;
+    var lastCheckTime = 0;
+    var CHECK_INTERVAL_MS = 100; // 视口检查最小间隔（rAF 节流）
+    var visibleSet = {};         // { hotspotId: true } 当前可见的热点
+    var lazyLoadedIcons = {};    // { hotspotId: true } 已懒加载图标的热点
+    var enabled = true;
+
+    function init() { enabled = true; }
+    function destroy() { enabled = false; if (rafId) cancelAnimationFrame(rafId); rafId = null; }
+    /** 视口变化时触发：rAF 节流，检查哪些热点在当前 FOV 内 */
+    function onViewportChange(viewParams) {
+      if (!enabled || !state.krpanoReady || !state.hotspots) return;
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(function() {
+        var now = Date.now();
+        if (now - lastCheckTime < CHECK_INTERVAL_MS) return;
+        lastCheckTime = now;
+        _checkVisibility(viewParams);
+      });
+    }
+    /** 判断热点是否在当前视口内（基于 ath/atv 与 FOV） */
+    function _isInViewport(hs, vp) {
+      if (!hs || hs.ath === undefined || hs.atv === undefined) return true; // 无坐标信息默认可见
+      var hFov = (vp.fov || 90) * 1.5; // 水平 FOV 宽容度（加 50% margin）
+      var vFov = hFov * 0.75;           // 垂直 FOV
+      var dH = Math.abs(_angleDiff(hs.ath, vp.hlookat));
+      var dV = Math.abs(_angleDiff(hs.atv, vp.vlookat));
+      return dH < hFov / 2 && dV < vFov / 2;
+    }
+    /** 角度差归一化到 [-180, 180] */
+    function _angleDiff(a, b) {
+      var d = (a - b) % 360;
+      if (d > 180) d -= 360;
+      if (d < -180) d += 360;
+      return d;
+    }
+    /** 检查所有热点的可见性，对不可见的热点降低渲染开销 */
+    function _checkVisibility(vp) {
+      if (!state.hotspots) return;
+      var newVisible = {};
+      state.hotspots.forEach(function(hs) {
+        if (!hs || !hs.id || hs.id.indexOf('skin_') === 0) return;
+        var inView = _isInViewport(hs, vp);
+        newVisible[hs.id] = inView;
+        // 懒加载：首次进入视口时加载图标
+        if (inView && !lazyLoadedIcons[hs.id]) {
+          lazyLoadedIcons[hs.id] = true;
+          _lazyLoadIcon(hs);
+        }
+        // 视口剔除：不可见的热点设置 visible=false（仅对非活跃热点）
+        if (!inView && visibleSet[hs.id]) {
+          try {
+            var st = HotspotStateManager.getState(hs.id);
+            if (st !== HotspotStateManager.STATES.ACTIVE) {
+              api.send('setProperty', { property: 'hotspot[' + hs.id + '].visible', value: false });
+            }
+          } catch (e) {}
+        } else if (inView && !visibleSet[hs.id]) {
+          // 重新进入视口，恢复可见
+          try { api.send('setProperty', { property: 'hotspot[' + hs.id + '].visible', value: true }); } catch (e) {}
+        }
+      });
+      visibleSet = newVisible;
+    }
+    /** 懒加载热点图标 */
+    function _lazyLoadIcon(hs) {
+      if (!hs.icon && !hs.userIcon) return;
+      var iconId = hs.userIcon || hs.icon;
+      try {
+        var icon = getKrpanoIconById(iconId);
+        api.send('setProperty', { property: 'hotspot[' + hs.id + '].url', value: icon.path });
+        if (icon.crop) api.send('setProperty', { property: 'hotspot[' + hs.id + '].crop', value: icon.crop });
+      } catch (e) {}
+    }
+    /** 手动标记所有热点可见（场景加载后恢复） */
+    function showAll() {
+      if (!state.hotspots) return;
+      state.hotspots.forEach(function(hs) {
+        if (!hs || !hs.id || hs.id.indexOf('skin_') === 0) return;
+        try { api.send('setProperty', { property: 'hotspot[' + hs.id + '].visible', value: true }); } catch (e) {}
+        lazyLoadedIcons[hs.id] = true;
+      });
+    }
+    return {
+      init: init, destroy: destroy, onViewportChange: onViewportChange,
+      showAll: showAll, _isInViewport: _isInViewport
+    };
+  })();
+
+  // ==================== 模块集成辅助函数 ====================
+
+  /** 初始化所有增强模块 */
+  function initEnhancedModules() {
+    HotspotStateManager.init();
+    TourTrajectoryTracker.init();
+    LocalCacheManager.init().then(function(ok) {
+      if (!ok) console.warn('[EnhancedModules] IndexedDB 不可用，使用 localStorage 降级');
+    });
+    HotspotRenderOptimizer.init();
+  }
+
+  /** 热点点击回调：游览轨迹 + 状态管理 */
+  function onHotspotClicked(hotspotId, hotspotName, sceneId) {
+    TourTrajectoryTracker.onHotspotVisit(hotspotId, hotspotName, sceneId);
+  }
+
+  /** 场景切换回调：轨迹记录 + 状态恢复 + 渲染优化 */
+  function onSceneChangedEnhanced(sceneName) {
+    TourTrajectoryTracker.onSceneEnter(sceneName);
+    // 延迟应用视觉状态（等 krpano 重建热点后）
+    setTimeout(function() {
+      HotspotStateManager.applyAllVisualStates();
+      HotspotRenderOptimizer.showAll();
+      TourTrajectoryTracker.renderUI();
+    }, 300);
+  }
+
+  /** 视角变化回调：渲染优化 */
+  function onViewChangedEnhanced(viewParams) {
+    HotspotRenderOptimizer.onViewportChange(viewParams);
+  }
+
+  /** 热点列表增强渲染：添加状态徽章 */
+  function enhanceHotspotListItem(item, hs) {
+    if (!hs || !hs.id || hs.id.indexOf('skin_') === 0) return;
+    var st = HotspotStateManager.getState(hs.id);
+    item.setAttribute('data-hs-state', st);
+    var stateBadge = '<span class="hs-state-badge state-' + st + '">' + HotspotStateManager.getStateLabel(st) + '</span>';
+    // 在 name div 内追加状态徽章
+    var nameDiv = item.querySelector('.hotspot-list-item-name');
+    if (nameDiv && nameDiv.querySelector('.hs-state-badge') === null) {
+      nameDiv.insertAdjacentHTML('beforeend', stateBadge);
+    }
+  }
+
+  /** 增量保存集成：标记热点变更 */
+  function markHotspotAdded(hs) { IncrementalSyncManager.markAdded(hs); }
+  function markHotspotModified(hs) { IncrementalSyncManager.markModified(hs); }
+  function markHotspotDeleted(id) { IncrementalSyncManager.markDeleted(id); }
+
+  /** 从本地缓存恢复热点数据（网络断线场景） */
+  function restoreFromLocalCache() {
+    if (!state.tourUrl) return Promise.resolve(false);
+    return LocalCacheManager.getCachedHotspots(state.tourUrl).then(function(cached) {
+      if (cached && cached.length > 0) {
+        console.log('[LocalCache] 从缓存恢复 ' + cached.length + ' 个热点');
+        state.hotspots = cached;
+        updateHotspotList(document.getElementById('hotspotSearchInput').value);
+        return true;
+      }
+      return false;
+    });
+  }
+
+  /** 绑定游览轨迹面板按钮事件 */
+  function bindTrajectoryEvents() {
+    var exportBtn = document.getElementById('btnExportTrajectory');
+    var clearBtn = document.getElementById('btnClearTrajectory');
+    if (exportBtn) exportBtn.addEventListener('click', function() {
+      var json = TourTrajectoryTracker.exportJSON();
+      var blob = new Blob([json], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = 'tour_trajectory_' + Date.now() + '.json';
+      a.click(); URL.revokeObjectURL(url);
+      showToast('轨迹已导出', 'success');
+    });
+    if (clearBtn) clearBtn.addEventListener('click', function() {
+      showModal('确认清空', '确定要清空所有游览记录吗？此操作不可撤销。', function() {
+        TourTrajectoryTracker.clear();
+        HotspotStateManager.resetAll();
+        showToast('游览记录已清空', 'success');
+      });
+    });
+  }
+
+  // 初始化增强模块（在 init 之后自动调用）
+  initEnhancedModules();
+
+})(); // IIFE 闭合
+</script>
+</body>
+</html>

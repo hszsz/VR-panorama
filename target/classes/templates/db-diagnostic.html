@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据库诊�?- VR-Panorama</title>
+    <style>
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            border-bottom: 2px solid #4CAF50;
+            padding-bottom: 10px;
+        }
+        .test-item {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .test-item h3 {
+            margin-top: 0;
+            color: #555;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        .status.success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .status.error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .status.loading {
+            background-color: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+        .instructions {
+            background-color: #fff3cd;
+            border: 1px solid #ffeeba;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        .instructions h3 {
+            margin-top: 0;
+            color: #856404;
+        }
+        .instructions code {
+            background-color: #f8f9fa;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 数据库诊断工�?/h1>
+        
+        <div class="instructions">
+            <h3>⚠️ 如果测试失败，请按以下步骤操作：</h3>
+            <ol>
+                <li>确保 MySQL 服务已启�?/li>
+                <li>使用 MySQL 客户端执行初始化脚本�?br>
+                    <code>source E:/CODE/JAVA/VR-Panorama/src/main/resources/db/init.sql</code>
+                </li>
+                <li>或手动执�?SQL 脚本创建数据库和�?/li>
+                <li>检�?application.yml 中的数据库配置是否正�?/li>
+            </ol>
+        </div>
+        
+        <div class="test-item">
+            <h3>1. 数据库连接测�?/h3>
+            <button onclick="testConnection()" id="btn-connection">测试连接</button>
+            <div id="connection-result"></div>
+        </div>
+        
+        <div class="test-item">
+            <h3>2. 数据库表检�?/h3>
+            <button onclick="checkTable()" id="btn-table">检查表</button>
+            <div id="table-result"></div>
+        </div>
+        
+        <div class="test-item">
+            <h3>3. 查看现有用户</h3>
+            <button onclick="getUsers()" id="btn-users">查询用户</button>
+            <div id="users-result"></div>
+        </div>
+        
+        <div class="test-item">
+            <h3>4. 测试插入用户</h3>
+            <button onclick="testInsert()" id="btn-insert">测试插入</button>
+            <div id="insert-result"></div>
+        </div>
+    </div>
+
+    <script>
+        function setStatus(elementId, status, message) {
+            const element = document.getElementById(elementId);
+            element.className = 'status ' + status;
+            element.innerHTML = message;
+        }
+        
+        function disableButton(buttonId, disabled) {
+            document.getElementById(buttonId).disabled = disabled;
+        }
+        
+        async function testConnection() {
+            setStatus('connection-result', 'loading', '�?正在测试连接...');
+            disableButton('btn-connection', true);
+            
+            try {
+                const response = await fetch('/api/test/db-connection');
+                const result = await response.json();
+                
+                if (result.code === 200) {
+                    setStatus('connection-result', 'success', '�?' + result.data);
+                } else {
+                    setStatus('connection-result', 'error', '�?' + result.message);
+                }
+            } catch (error) {
+                setStatus('connection-result', 'error', '�?请求失败: ' + error.message);
+            }
+            
+            disableButton('btn-connection', false);
+        }
+        
+        async function checkTable() {
+            setStatus('table-result', 'loading', '�?正在检查表...');
+            disableButton('btn-table', true);
+            
+            try {
+                const response = await fetch('/api/test/check-table');
+                const result = await response.json();
+                
+                if (result.code === 200) {
+                    setStatus('table-result', 'success', '�?' + result.data);
+                } else {
+                    setStatus('table-result', 'error', '�?' + result.message);
+                }
+            } catch (error) {
+                setStatus('table-result', 'error', '�?请求失败: ' + error.message);
+            }
+            
+            disableButton('btn-table', false);
+        }
+        
+        async function getUsers() {
+            setStatus('users-result', 'loading', '�?正在查询用户...');
+            disableButton('btn-users', true);
+            
+            try {
+                const response = await fetch('/api/test/users');
+                const result = await response.json();
+                
+                if (result.code === 200) {
+                    const users = result.data;
+                    if (users.length === 0) {
+                        setStatus('users-result', 'success', '�?暂无用户数据');
+                    } else {
+                        let html = '�?�?' + users.length + ' 个用户：<br><br>';
+                        html += '<table border="1" cellpadding="5" style="border-collapse:collapse;">';
+                        html += '<tr><th>ID</th><th>用户�?/th><th>邮箱</th><th>名字</th><th>�?/th></tr>';
+                        users.forEach(user => {
+                            html += '<tr>';
+                            html += '<td>' + user.id + '</td>';
+                            html += '<td>' + user.username + '</td>';
+                            html += '<td>' + user.email + '</td>';
+                            html += '<td>' + user.firstname + '</td>';
+                            html += '<td>' + user.lastname + '</td>';
+                            html += '</tr>';
+                        });
+                        html += '</table>';
+                        setStatus('users-result', 'success', html);
+                    }
+                } else {
+                    setStatus('users-result', 'error', '�?' + result.message);
+                }
+            } catch (error) {
+                setStatus('users-result', 'error', '�?请求失败: ' + error.message);
+            }
+            
+            disableButton('btn-users', false);
+        }
+        
+        async function testInsert() {
+            setStatus('insert-result', 'loading', '�?正在测试插入...');
+            disableButton('btn-insert', true);
+            
+            try {
+                const response = await fetch('/api/test/insert-user', { method: 'POST' });
+                const result = await response.json();
+                
+                if (result.code === 200) {
+                    setStatus('insert-result', 'success', '�?' + result.data);
+                } else {
+                    setStatus('insert-result', 'error', '�?' + result.message);
+                }
+            } catch (error) {
+                setStatus('insert-result', 'error', '�?请求失败: ' + error.message);
+            }
+            
+            disableButton('btn-insert', false);
+        }
+        
+        // 页面加载时自动测试连�?        window.onload = function() {
+            testConnection();
+        };
+    </script>
+    <!-- ��֤�����ű� -->
+    <script src='/js/auth-guard.js'></script>
+</body>
+</html>

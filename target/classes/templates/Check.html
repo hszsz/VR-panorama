@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VR 资源中心 - 用户上传管理</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(
+                -45deg,
+                #ff0080,
+                #ff6b6b,
+                #feca57,
+                #48dbfb,
+                #1dd1a1,
+                #5f27cd,
+                #ff0080
+            );
+            background-size: 500% 500%;
+            animation: rainbowSlow 40s ease infinite;
+            color: #fff;
+            overflow-x: hidden;
+        }
+
+        @keyframes rainbowSlow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .app-wrapper {
+            min-height: 100vh;
+            background: rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 30px 20px;
+        }
+
+        /* 顶部用户信息栏 */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 30px;
+            margin-bottom: 30px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            backdrop-filter: blur(20px);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .brand-icon {
+            width: 42px;
+            height: 42px;
+            background: linear-gradient(135deg, #ff0080, #7928ca);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            box-shadow: 0 4px 15px rgba(255, 0, 128, 0.4);
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #00b894, #00cec9);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1rem;
+            border: 2px solid rgba(255,255,255,0.3);
+        }
+
+        .user-details {
+            text-align: right;
+        }
+
+        .user-name {
+            font-weight: 600;
+            font-size: 1rem;
+        }
+
+        .user-role {
+            font-size: 0.8rem;
+            opacity: 0.8;
+        }
+
+        /* 页面标题 */
+        .page-header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .page-header h1 {
+            font-size: 2.2rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+            text-shadow: 0 2px 20px rgba(0,0,0,0.3);
+        }
+
+        .page-header p {
+            opacity: 0.9;
+            font-size: 1rem;
+        }
+
+        /* 导航标签 */
+        .nav-tabs {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .nav-tab {
+            padding: 14px 40px;
+            border: none;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            font-size: 1.05rem;
+            font-weight: 600;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+            font-family: inherit;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav-tab:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .nav-tab.active {
+            background: rgba(255, 255, 255, 0.95);
+            color: #2d3436;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.25);
+        }
+
+        .nav-tab .badge {
+            background: rgba(255,255,255,0.3);
+            padding: 2px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 700;
+        }
+
+        .nav-tab.active .badge {
+            background: rgba(0,0,0,0.1);
+            color: #2d3436;
+        }
+
+        /* 内容区域 */
+        .content-area {
+            min-height: 400px;
+        }
+
+        /* 目录列表视图 */
+        .folder-view {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 25px;
+        }
+
+        .folder-card {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 24px;
+            padding: 30px;
+            backdrop-filter: blur(15px);
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+            text-align: center;
+        }
+
+        .folder-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #ff0080, #00bfff, #00ff88);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .folder-card:hover {
+            transform: translateY(-10px) scale(1.03);
+            background: rgba(255, 255, 255, 0.2);
+            box-shadow: 0 25px 50px rgba(0,0,0,0.3);
+        }
+
+        .folder-card:hover::after {
+            opacity: 1;
+        }
+
+        .folder-icon-big {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 20px;
+            border-radius: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            background: rgba(255,255,255,0.15);
+            transition: transform 0.3s ease;
+        }
+
+        .folder-card:hover .folder-icon-big {
+            transform: scale(1.1) rotate(-5deg);
+        }
+
+        .folder-card.image-type .folder-icon-big {
+            background: linear-gradient(135deg, rgba(255,107,107,0.4), rgba(255,142,83,0.4));
+        }
+
+        .folder-card.video-type .folder-icon-big {
+            background: linear-gradient(135deg, rgba(78,205,196,0.4), rgba(68,160,141,0.4));
+        }
+
+        .folder-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            word-break: break-all;
+        }
+
+        .folder-desc {
+            font-size: 0.9rem;
+            opacity: 0.8;
+            margin-bottom: 20px;
+        }
+
+        .folder-stats {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            font-size: 0.85rem;
+            opacity: 0.7;
+        }
+
+        .folder-stat {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        /* 目录详情视图 */
+        .detail-view {
+            display: none;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .detail-view.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .detail-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding: 20px 30px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            backdrop-filter: blur(20px);
+        }
+
+        .detail-title {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
+
+        .back-btn {
+            padding: 10px 24px;
+            border: none;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.2);
+            color: #fff;
+            font-size: 0.95rem;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            transition: all 0.3s ease;
+            font-family: inherit;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .back-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateX(-3px);
+        }
+
+        /* 图片网格 */
+        .image-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 25px;
+        }
+
+        .image-item {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            overflow: hidden;
+            backdrop-filter: blur(15px);
+            transition: all 0.4s ease;
+            cursor: pointer;
+        }
+
+        .image-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .image-placeholder {
+            width: 100%;
+            height: 200px;
+            background: linear-gradient(135deg, rgba(255,255,255,0.1), rgba(255,255,255,0.05));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .image-placeholder::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(
+                45deg,
+                transparent 30%,
+                rgba(255,255,255,0.1) 50%,
+                transparent 70%
+            );
+            animation: shimmer 3s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%) translateY(-100%); }
+            100% { transform: translateX(100%) translateY(100%); }
+        }
+
+        .image-info {
+            padding: 20px;
+        }
+
+        .image-name {
+            font-weight: 600;
+            font-size: 1rem;
+            margin-bottom: 8px;
+        }
+
+        .image-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            opacity: 0.7;
+        }
+
+        .vr-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            background: rgba(0, 255, 136, 0.2);
+            border: 1px solid rgba(0, 255, 136, 0.4);
+            border-radius: 20px;
+            font-size: 0.75rem;
+            color: #00ff88;
+            font-weight: 600;
+        }
+
+        /* 视频列表 */
+        .video-list {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .video-item {
+            display: flex;
+            gap: 25px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 24px;
+            padding: 25px;
+            backdrop-filter: blur(15px);
+            transition: all 0.4s ease;
+            cursor: pointer;
+            align-items: center;
+        }
+
+        .video-item:hover {
+            background: rgba(255, 255, 255, 0.18);
+            transform: translateX(10px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.25);
+        }
+
+        .video-thumb {
+            width: 180px;
+            height: 120px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, rgba(78,205,196,0.3), rgba(68,160,141,0.3));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            flex-shrink: 0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .play-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .video-item:hover .play-overlay {
+            opacity: 1;
+        }
+
+        .play-icon {
+            width: 50px;
+            height: 50px;
+            background: rgba(255,255,255,0.9);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #333;
+            font-size: 1.2rem;
+            padding-left: 4px;
+        }
+
+        .video-info {
+            flex: 1;
+        }
+
+        .video-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .video-desc {
+            font-size: 0.9rem;
+            opacity: 0.8;
+            margin-bottom: 15px;
+            line-height: 1.5;
+        }
+
+        .video-meta-row {
+            display: flex;
+            gap: 20px;
+            font-size: 0.85rem;
+            opacity: 0.7;
+            align-items: center;
+        }
+
+        .video-meta-row span {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 80px 20px;
+            opacity: 0.6;
+        }
+
+        .empty-state-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+        }
+
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .top-bar {
+                flex-direction: column;
+                gap: 15px;
+                text-align: center;
+            }
+
+            .user-details {
+                text-align: center;
+            }
+
+            .nav-tabs {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .video-item {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .video-thumb {
+                width: 100%;
+                height: 180px;
+            }
+
+            .video-meta-row {
+                justify-content: center;
+            }
+
+            .image-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* 滚动条 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.1);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.3);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255,255,255,0.5);
+        }
+
+        /* 入场动画 */
+        .folder-view .folder-card {
+            animation: fadeInUp 0.6s ease backwards;
+        }
+
+        .folder-view .folder-card:nth-child(1) { animation-delay: 0.05s; }
+        .folder-view .folder-card:nth-child(2) { animation-delay: 0.1s; }
+        .folder-view .folder-card:nth-child(3) { animation-delay: 0.15s; }
+        .folder-view .folder-card:nth-child(4) { animation-delay: 0.2s; }
+        .folder-view .folder-card:nth-child(5) { animation-delay: 0.25s; }
+        .folder-view .folder-card:nth-child(6) { animation-delay: 0.3s; }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 80px 20px;
+            text-align: center;
+        }
+
+        .empty-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+
+        .empty-text {
+            font-size: 20px;
+            color: rgba(255,255,255,0.8);
+            margin-bottom: 10px;
+        }
+
+        .empty-hint {
+            font-size: 14px;
+            color: rgba(255,255,255,0.5);
+        }
+
+        .image-preview {
+            width: 100%;
+            height: 200px;
+            border-radius: 12px;
+            overflow: hidden;
+            background: rgba(255,255,255,0.05);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+            transition: transform 0.3s ease;
+        }
+
+        .image-preview:hover {
+            transform: scale(1.02);
+        }
+
+        .image-preview img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: cover;
+        }
+
+        .image-preview img:hover {
+            opacity: 0.9;
+        }
+
+        .preview-btn, .play-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            margin-top: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .preview-btn:hover, .play-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .video-thumb {
+            width: 100%;
+            height: 200px;
+            border-radius: 12px;
+            overflow: hidden;
+            background: rgba(255,255,255,0.05);
+            position: relative;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .video-thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .video-thumb video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .play-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 60px;
+            height: 60px;
+            background: rgba(102, 126, 234, 0.9);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            opacity: 0.8;
+        }
+
+        .video-thumb:hover .play-overlay {
+            transform: translate(-50%, -50%) scale(1.1);
+            opacity: 1;
+        }
+
+        .play-icon {
+            color: white;
+            font-size: 24px;
+            margin-left: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-wrapper">
+        <div class="container">
+            <!-- 顶部用户信息 -->
+            <div class="top-bar">
+                <div class="brand">
+                    <div class="brand-icon">🥽</div>
+                    <span>VR 资源中心</span>
+                </div>
+                <div class="user-info">
+                    <div class="user-details">
+                        <div class="user-name">当前用户：VR_Photographer_01</div>
+                        <div class="user-role">高级创作者</div>
+                    </div>
+                    <div class="user-avatar">V</div>
+                </div>
+            </div>
+
+            <!-- 页面标题 -->
+            <div class="page-header">
+                <h1>我的 VR 上传资源</h1>
+                <p>管理您的全景图片与沉浸式视频</p>
+            </div>
+
+            <!-- 导航标签 -->
+            <div class="nav-tabs">
+                <button class="nav-tab active" onclick="switchPage('image')">
+                    <span>🖼️</span>
+                    <span>Image 页面</span>
+                    <span class="badge" id="imgBadge">3</span>
+                </button>
+                <button class="nav-tab" onclick="switchPage('video')">
+                    <span>🎬</span>
+                    <span>Video 页面</span>
+                    <span class="badge" id="vidBadge">3</span>
+                </button>
+            </div>
+
+            <!-- 内容区域 -->
+            <div class="content-area" id="contentArea">
+                <!-- 动态内容由 JS 生成 -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let realData = { image: [], video: [] };
+        let currentPage = 'image';
+        let currentFolder = null;
+        let dataLoaded = false;
+
+        function formatSize(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.appendChild(document.createTextNode(text));
+            return div.innerHTML;
+        }
+
+        async function fetchAllFolders() {
+            try {
+                const response = await fetch('/api/upload/list-all-folders');
+                const result = await response.json();
+                
+                if (result.success && result.data) {
+                    realData.image = result.data.images || [];
+                    realData.video = result.data.videos || [];
+                    dataLoaded = true;
+                    updateBadges();
+                    if (!currentFolder) {
+                        renderFolderList(currentPage);
+                    }
+                } else {
+                    console.error('获取文件夹列表失败:', result.message);
+                    realData.image = [];
+                    realData.video = [];
+                    updateBadges();
+                }
+            } catch (error) {
+                console.error('获取文件夹列表异常:', error);
+                realData.image = [];
+                realData.video = [];
+                updateBadges();
+            }
+        }
+
+        function updateBadges() {
+            document.getElementById('imgBadge').textContent = realData.image.length;
+            document.getElementById('vidBadge').textContent = realData.video.length;
+        }
+
+        function renderFolderList(type) {
+            const folders = realData[type];
+            const icons = {
+                image: ['🌆', '🏔️', '🏛️', '🏠', '🌊', '🌅'],
+                video: ['✈️', '🏂', '🎸', '🚀', '🎮', '🎨']
+            };
+            const colors = {
+                image: 'image-type',
+                video: 'video-type'
+            };
+
+            if (folders.length === 0) {
+                document.getElementById('contentArea').innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">📭</div>
+                        <div class="empty-text">暂无 ${type === 'image' ? 'VR 图片' : 'VR 视频'} 文件</div>
+                        <div class="empty-hint">请先上传文件</div>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = '<div class="folder-view">';
+            folders.forEach((folder, index) => {
+                const icon = icons[type][index % icons[type].length];
+                const folderName = escapeHtml(folder.name);
+                const fileCount = folder.fileCount || 0;
+                const totalSize = folder.totalSize || 0;
+                html += `
+                    <div class="folder-card ${colors[type]}" onclick="openFolder('${type}', '${folderName}')">
+                        <div class="folder-icon-big">${icon}</div>
+                        <div class="folder-title">${folderName}</div>
+                        <div class="folder-desc">${fileCount} 个文件</div>
+                        <div class="folder-stats">
+                            <div class="folder-stat">
+                                <span>📁</span>
+                                <span>${fileCount} 个文件</span>
+                            </div>
+                            <div class="folder-stat">
+                                <span>💾</span>
+                                <span>${formatSize(totalSize)}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            document.getElementById('contentArea').innerHTML = html;
+        }
+
+        function renderImageDetail(folder) {
+            const folderName = escapeHtml(folder.name);
+            let html = `
+                <div class="detail-view active">
+                    <div class="detail-header">
+                        <div class="detail-title">
+                            <span>🖼️</span>
+                            <span>${folderName}</span>
+                        </div>
+                        <button class="back-btn" onclick="backToList()">
+                            <span>←</span>
+                            <span>返回目录</span>
+                        </button>
+                    </div>
+                    <div class="image-grid">
+            `;
+
+            (folder.files || []).forEach(file => {
+                const fileName = escapeHtml(file.name);
+                const fileUrl = escapeHtml(file.url);
+                const fileSize = formatSize(file.size || 0);
+                html += `
+                    <div class="image-item">
+                        <div class="image-preview" onclick="window.open('${fileUrl}', '_blank')">
+                            <img src="${fileUrl}" alt="${fileName}" loading="lazy" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 200 200%22%3E%3Crect fill=%22%23333%22 width=%22200%22 height=%22200%22/%3E%3Ctext fill=%22%23fff%22 font-family=%22Arial%22 font-size=%2212%22 x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 dominant-baseline=%22middle%22%3E图片加载失败%3C/text%3E%3C/svg%3E'" />
+                        </div>
+                        <div class="image-info">
+                            <div class="image-name">${fileName}</div>
+                            <div class="image-meta">
+                                <span>${fileSize}</span>
+                                <span class="vr-badge">VR 全景</span>
+                            </div>
+                            <button class="preview-btn" onclick="window.open('${fileUrl}', '_blank')">预览</button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            html += '</div></div>';
+            document.getElementById('contentArea').innerHTML = html;
+        }
+
+        function renderVideoDetail(folder) {
+            const folderName = escapeHtml(folder.name);
+            let html = `
+                <div class="detail-view active">
+                    <div class="detail-header">
+                        <div class="detail-title">
+                            <span>🎬</span>
+                            <span>${folderName}</span>
+                        </div>
+                        <button class="back-btn" onclick="backToList()">
+                            <span>←</span>
+                            <span>返回目录</span>
+                        </button>
+                    </div>
+                    <div class="video-list">
+            `;
+
+            (folder.files || []).forEach(file => {
+                const fileName = escapeHtml(file.name);
+                const fileUrl = escapeHtml(file.url);
+                const fileSize = formatSize(file.size || 0);
+                const posterSvg = encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225"><rect fill="#1a1a2e" width="400" height="225"/><text fill="#888" font-family="Arial" font-size="14" x="50%" y="45%" text-anchor="middle" dominant-baseline="middle">${fileName}</text><text fill="#666" font-family="Arial" font-size="12" x="50%" y="58%" text-anchor="middle" dominant-baseline="middle">VR Video</text></svg>`);
+                
+                html += `
+                    <div class="video-item">
+                        <div class="video-thumb" onclick="window.open('${fileUrl}', '_blank')">
+                            <video src="${fileUrl}" poster="data:image/svg+xml,${posterSvg}" preload="metadata">
+                                Your browser does not support the video tag.
+                            </video>
+                            <div class="play-overlay">
+                                <div class="play-icon">▶</div>
+                            </div>
+                        </div>
+                        <div class="video-info">
+                            <div class="video-title">${fileName}</div>
+                            <div class="video-meta-row">
+                                <span>💾 ${fileSize}</span>
+                                <span class="vr-badge">VR 视频</span>
+                            </div>
+                            <button class="play-btn" onclick="window.open('${fileUrl}', '_blank')">播放视频</button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            html += '</div></div>';
+            document.getElementById('contentArea').innerHTML = html;
+            
+            setTimeout(() => {
+                document.querySelectorAll('.video-thumb video').forEach(video => {
+                    video.addEventListener('loadedmetadata', function() {
+                        this.currentTime = 0.1;
+                        this.pause();
+                    });
+                    video.load();
+                });
+            }, 100);
+        }
+
+        function switchPage(type) {
+            currentPage = type;
+            currentFolder = null;
+
+            document.querySelectorAll('.nav-tab').forEach((tab, index) => {
+                tab.classList.toggle('active', 
+                    (type === 'image' && index === 0) || (type === 'video' && index === 1)
+                );
+            });
+
+            if (dataLoaded) {
+                renderFolderList(type);
+            }
+        }
+
+        function openFolder(type, folderName) {
+            const folder = realData[type].find(f => f.name === folderName);
+            if (!folder) return;
+
+            currentFolder = folderName;
+
+            if (type === 'image') {
+                renderImageDetail(folder);
+            } else {
+                renderVideoDetail(folder);
+            }
+        }
+
+        function backToList() {
+            currentFolder = null;
+            renderFolderList(currentPage);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchAllFolders();
+        });
+    </script>
+</body>
+</html>
