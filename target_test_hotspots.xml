@@ -1,0 +1,214 @@
+<krpano version="1.20.9" title="Virtual Tour">
+<include url="skin/vtourskin.xml" />
+<!-- customize skin settings: maps, gyro, webvr, thumbnails, tooltips, layout, design, ... -->
+<skin_settings maps="false" maps_type="google" maps_bing_api_key="" maps_google_api_key="" gyro="true" gyro_keeplookingdirection="false" webvr="true" webvr_keeplookingdirection="true" webvr_prev_next_hotspots="true" autotour="false" littleplanetintro="true" title="true" thumbs="true" tooltips_buttons="false" tooltips_thumbs="false" tooltips_hotspots="false" tooltips_mapspots="false" loadscene_flags="MERGE" controlbar_show="true" title_show="true" />
+<autorotate enabled="true" waittime="0.5" accel="1.0" speed="1.0" horizon="0.0" tofov="90" />
+<events
+        onnewpano="delayedcall(autoscene,120,nextscene);"
+        onremovepano="stopdelayedcall(autoscene);" />
+<action name="nextscene">
+        add(newsceneindex, scene[get(xml.scene)].index, 1);
+        if(newsceneindex LT scene.count,
+            loadscene(get(scene[get(newsceneindex)].name), null, MERGE, BLEND(0.5));
+        );
+        update_button_states();
+    </action>
+<plugin name="soundinterface"
+        url="%SWFPATH%/plugins/soundinterface.swf"
+        alturl="%SWFPATH%/plugins/soundinterface.js"
+        rootpath=""
+        preload="true"
+        keep="true"
+        />
+<action name="stopsounds">
+        stopsound(bgsnd);
+        stopsound(bgsnd1);
+    </action>
+<action name="bgsnd_action" autorun="onstart">
+        playsound(bgsnd, "1.mp3",0);
+    </action>
+<action name="bgsnd_action1" autorun="onstart">
+        playsound(bgsnd, "1.mp3",0);
+    </action>
+<!--
+-->
+<!--
+	    For an alternative skin design either change the <skin_settings> values 
+	    from above or optionally include one of the predefined designs from below.
+	-->
+<!-- <include url="skin/vtourskin_design_flat_light.xml"  /> -->
+<!-- <include url="skin/vtourskin_design_glass.xml"       /> -->
+<include url="skin/vtourskin_design_ultra_light.xml" />
+<!-- <include url="skin/vtourskin_design_117.xml"         /> -->
+<!-- <include url="skin/vtourskin_design_117round.xml"    /> -->
+<!-- <include url="skin/vtourskin_design_black.xml"       /> -->
+<!-- startup action - load the first scene -->
+<action name="startup" autorun="onstart">
+		if(startscene === null OR !scene[get(startscene)], copy(startscene,scene[0].name); );
+		loadscene(get(startscene), null, MERGE);
+		if(startactions !== null, startactions() );
+	</action>
+<scene name="scene_1" title="1" onstart="" thumburl="panos/1.tiles/thumb.jpg" lat="" lng="" heading="">
+<control bouncinglimits="calc:image.cube ? true : false" />
+<view hlookat="0.0" vlookat="0.0" fovtype="MFOV" fov="120" maxpixelzoom="2.0" fovmin="70" fovmax="140" limitview="auto" />
+<preview url="panos/1.tiles/preview.jpg" />
+<image>
+<cube url="panos/1.tiles/%s/l%l/%v/l%l_%s_%v_%h.jpg" multires="512,640,1280" />
+</image>
+    <hotspot name="hs_test_abc123" style="skin_hotspotstyle" hs_id="hs_test_abc123" hs_style="door-scene" hs_title="大厅入口" ath="45.123456" atv="-12.654321" scale="1.000" zoom="false" capture="true" tooltip="前往大厅" linkedscene="scene_2" />
+    <hotspot name="hs_test_xyz789___friend" style="skin_hotspotstyle" hs_id="hs_test_xyz789 &amp; friend" hs_style="camera-spot" hs_title="&lt;说明点&gt;&quot;相机&quot;" ath="-90.000000" atv="0.000000" scale="1.200" zoom="false" capture="true" tooltip="&lt;说明点&gt;&quot;相机&quot;" />
+
+</scene>
+<scene name="scene_2" title="2" onstart="" thumburl="panos/2.tiles/thumb.jpg" lat="" lng="" heading="">
+<control bouncinglimits="calc:image.cube ? true : false" />
+<view hlookat="0.0" vlookat="0.0" fovtype="MFOV" fov="120" maxpixelzoom="2.0" fovmin="70" fovmax="140" limitview="auto" />
+<preview url="panos/2.tiles/preview.jpg" />
+<image>
+<cube url="panos/2.tiles/%s/l%l/%v/l%l_%s_%v_%h.jpg" multires="512,640,1280" />
+</image>
+</scene>
+<scene name="scene_3" title="3" onstart="" thumburl="panos/3.tiles/thumb.jpg" lat="" lng="" heading="">
+<control bouncinglimits="calc:image.cube ? true : false" />
+<view hlookat="0.0" vlookat="0.0" fovtype="MFOV" fov="120" maxpixelzoom="2.0" fovmin="70" fovmax="140" limitview="auto" />
+<preview url="panos/3.tiles/preview.jpg" />
+<image>
+<cube url="panos/3.tiles/%s/l%l/%v/l%l_%s_%v_%h.jpg" multires="512,640,1280" />
+</image>
+</scene>
+<scene name="scene_4" title="4" onstart="" thumburl="panos/4.tiles/thumb.jpg" lat="" lng="" heading="">
+<control bouncinglimits="calc:image.cube ? true : false" />
+<view hlookat="0.0" vlookat="0.0" fovtype="MFOV" fov="120" maxpixelzoom="2.0" fovmin="70" fovmax="140" limitview="auto" />
+<preview url="panos/4.tiles/preview.jpg" />
+<image>
+<cube url="panos/4.tiles/%s/l%l/%v/l%l_%s_%v_%h.jpg" multires="512,640,1280" />
+</image>
+</scene>
+<scene name="scene_5" title="5" onstart="" thumburl="panos/5.tiles/thumb.jpg" lat="" lng="" heading="">
+<control bouncinglimits="calc:image.cube ? true : false" />
+<view hlookat="0.0" vlookat="0.0" fovtype="MFOV" fov="120" maxpixelzoom="2.0" fovmin="70" fovmax="140" limitview="auto" />
+<preview url="panos/5.tiles/preview.jpg" />
+<image>
+<cube url="panos/5.tiles/%s/l%l/%v/l%l_%s_%v_%h.jpg" multires="512,640,1280" />
+</image>
+</scene>
+<scene name="scene_6" title="6" onstart="" thumburl="panos/6.tiles/thumb.jpg" lat="" lng="" heading="">
+<control bouncinglimits="calc:image.cube ? true : false" />
+<view hlookat="0.0" vlookat="0.0" fovtype="MFOV" fov="120" maxpixelzoom="2.0" fovmin="70" fovmax="140" limitview="auto" />
+<preview url="panos/6.tiles/preview.jpg" />
+<image>
+<cube url="panos/6.tiles/%s/l%l/%v/l%l_%s_%v_%h.jpg" multires="512,640,1280" />
+</image>
+</scene>
+<scene name="scene_7" title="7" onstart="" thumburl="panos/7.tiles/thumb.jpg" lat="" lng="" heading="">
+<control bouncinglimits="calc:image.cube ? true : false" />
+<view hlookat="0.0" vlookat="0.0" fovtype="MFOV" fov="120" maxpixelzoom="2.0" fovmin="70" fovmax="140" limitview="auto" />
+<preview url="panos/7.tiles/preview.jpg" />
+<image>
+<cube url="panos/7.tiles/%s/l%l/%v/l%l_%s_%v_%h.jpg" multires="512,640,1280" />
+</image>
+</scene>
+<scene name="scene_8" title="8" onstart="" thumburl="panos/8.tiles/thumb.jpg" lat="" lng="" heading="">
+<control bouncinglimits="calc:image.cube ? true : false" />
+<view hlookat="0.0" vlookat="0.0" fovtype="MFOV" fov="120" maxpixelzoom="2.0" fovmin="70" fovmax="140" limitview="auto" />
+<preview url="panos/8.tiles/preview.jpg" />
+<image>
+<cube url="panos/8.tiles/%s/l%l/%v/l%l_%s_%v_%h.jpg" multires="512,640,1280" />
+</image>
+</scene>
+<scene name="scene_9" title="9" onstart="" thumburl="panos/9.tiles/thumb.jpg" lat="" lng="" heading="">
+<control bouncinglimits="calc:image.cube ? true : false" />
+<view hlookat="0.0" vlookat="0.0" fovtype="MFOV" fov="120" maxpixelzoom="2.0" fovmin="70" fovmax="140" limitview="auto" />
+<preview url="panos/9.tiles/preview.jpg" />
+<image>
+<cube url="panos/9.tiles/%s/l%l/%v/l%l_%s_%v_%h.jpg" multires="512,640,1280" />
+</image>
+</scene>
+<scene name="scene_10" title="10" onstart="" thumburl="panos/10.tiles/thumb.jpg" lat="" lng="" heading="">
+<control bouncinglimits="calc:image.cube ? true : false" />
+<view hlookat="0.0" vlookat="0.0" fovtype="MFOV" fov="120" maxpixelzoom="2.0" fovmin="70" fovmax="140" limitview="auto" />
+<preview url="panos/10.tiles/preview.jpg" />
+<image>
+<cube url="panos/10.tiles/%s/l%l/%v/l%l_%s_%v_%h.jpg" multires="512,640,1280" />
+</image>
+</scene>
+<scene name="scene_11" title="11" onstart="" thumburl="panos/11.tiles/thumb.jpg" lat="" lng="" heading="">
+<control bouncinglimits="calc:image.cube ? true : false" />
+<view hlookat="0.0" vlookat="0.0" fovtype="MFOV" fov="120" maxpixelzoom="2.0" fovmin="70" fovmax="140" limitview="auto" />
+<preview url="panos/11.tiles/preview.jpg" />
+<image>
+<cube url="panos/11.tiles/%s/l%l/%v/l%l_%s_%v_%h.jpg" multires="512,640,1280" />
+</image>
+</scene>
+<scene name="scene_12" title="12" onstart="" thumburl="panos/12.tiles/thumb.jpg" lat="" lng="" heading="">
+<control bouncinglimits="calc:image.cube ? true : false" />
+<view hlookat="0.0" vlookat="0.0" fovtype="MFOV" fov="120" maxpixelzoom="2.0" fovmin="70" fovmax="140" limitview="auto" />
+<preview url="panos/12.tiles/preview.jpg" />
+<image>
+<cube url="panos/12.tiles/%s/l%l/%v/l%l_%s_%v_%h.jpg" multires="512,640,1280" />
+</image>
+</scene>
+<scene name="scene_13" title="13" onstart="" thumburl="panos/13.tiles/thumb.jpg" lat="" lng="" heading="">
+<control bouncinglimits="calc:image.cube ? true : false" />
+<view hlookat="0.0" vlookat="0.0" fovtype="MFOV" fov="120" maxpixelzoom="2.0" fovmin="70" fovmax="140" limitview="auto" />
+<preview url="panos/13.tiles/preview.jpg" />
+<image>
+<cube url="panos/13.tiles/%s/l%l/%v/l%l_%s_%v_%h.jpg" multires="512,640,1280" />
+</image>
+</scene>
+<scene name="scene_14" title="14" onstart="" thumburl="panos/14.tiles/thumb.jpg" lat="" lng="" heading="">
+<control bouncinglimits="calc:image.cube ? true : false" />
+<view hlookat="0.0" vlookat="0.0" fovtype="MFOV" fov="120" maxpixelzoom="2.0" fovmin="70" fovmax="140" limitview="auto" />
+<preview url="panos/14.tiles/preview.jpg" />
+<image>
+<cube url="panos/14.tiles/%s/l%l/%v/l%l_%s_%v_%h.jpg" multires="512,640,1280" />
+</image>
+</scene>
+<scene name="scene_15" title="15" onstart="" thumburl="panos/15.tiles/thumb.jpg" lat="" lng="" heading="">
+<control bouncinglimits="calc:image.cube ? true : false" />
+<view hlookat="0.0" vlookat="0.0" fovtype="MFOV" fov="120" maxpixelzoom="2.0" fovmin="70" fovmax="140" limitview="auto" />
+<preview url="panos/15.tiles/preview.jpg" />
+<image>
+<cube url="panos/15.tiles/%s/l%l/%v/l%l_%s_%v_%h.jpg" multires="512,640,1280" />
+</image>
+</scene>
+<scene name="scene_16" title="16" onstart="" thumburl="panos/16.tiles/thumb.jpg" lat="" lng="" heading="">
+<control bouncinglimits="calc:image.cube ? true : false" />
+<view hlookat="0.0" vlookat="0.0" fovtype="MFOV" fov="120" maxpixelzoom="2.0" fovmin="70" fovmax="140" limitview="auto" />
+<preview url="panos/16.tiles/preview.jpg" />
+<image>
+<cube url="panos/16.tiles/%s/l%l/%v/l%l_%s_%v_%h.jpg" multires="512,640,1280" />
+</image>
+</scene>
+<scene name="scene_17" title="17" onstart="" thumburl="panos/17.tiles/thumb.jpg" lat="" lng="" heading="">
+<control bouncinglimits="calc:image.cube ? true : false" />
+<view hlookat="0.0" vlookat="0.0" fovtype="MFOV" fov="120" maxpixelzoom="2.0" fovmin="70" fovmax="140" limitview="auto" />
+<preview url="panos/17.tiles/preview.jpg" />
+<image>
+<cube url="panos/17.tiles/%s/l%l/%v/l%l_%s_%v_%h.jpg" multires="512,640,1280" />
+</image>
+</scene>
+<scene name="scene_18" title="18" onstart="" thumburl="panos/18.tiles/thumb.jpg" lat="" lng="" heading="">
+<control bouncinglimits="calc:image.cube ? true : false" />
+<view hlookat="0.0" vlookat="0.0" fovtype="MFOV" fov="120" maxpixelzoom="2.0" fovmin="70" fovmax="140" limitview="auto" />
+<preview url="panos/18.tiles/preview.jpg" />
+<image>
+<cube url="panos/18.tiles/%s/l%l/%v/l%l_%s_%v_%h.jpg" multires="512,640,1280" />
+</image>
+</scene>
+<scene name="scene_19" title="19" onstart="" thumburl="panos/19.tiles/thumb.jpg" lat="" lng="" heading="">
+<control bouncinglimits="calc:image.cube ? true : false" />
+<view hlookat="0.0" vlookat="0.0" fovtype="MFOV" fov="120" maxpixelzoom="2.0" fovmin="70" fovmax="140" limitview="auto" />
+<preview url="panos/19.tiles/preview.jpg" />
+<image>
+<cube url="panos/19.tiles/%s/l%l/%v/l%l_%s_%v_%h.jpg" multires="512,640,1280" />
+</image>
+</scene>
+<scene name="scene_20" title="20" onstart="" thumburl="panos/20.tiles/thumb.jpg" lat="" lng="" heading="">
+<control bouncinglimits="calc:image.cube ? true : false" />
+<view hlookat="0.0" vlookat="0.0" fovtype="MFOV" fov="120" maxpixelzoom="2.0" fovmin="70" fovmax="140" limitview="auto" />
+<preview url="panos/20.tiles/preview.jpg" />
+<image>
+<cube url="panos/20.tiles/%s/l%l/%v/l%l_%s_%v_%h.jpg" multires="512,640,1280" />
+</image>
+</scene>
+</krpano>

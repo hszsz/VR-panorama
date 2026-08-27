@@ -1,0 +1,17 @@
+{
+  "tourUrl": "/VRimage/otto/多米尼加共和国加勒比海的天堂/多米尼加共和国加勒比海的天堂/tour.html",
+  "settings": {
+    "littlePlanet": true,
+    "skin": "flat_light",
+    "autoRotateEnabled": true,
+    "autoRotateWaitTime": 0.5,
+    "autoRotateSpeed": 1.0,
+    "autoRotateAccel": 1.0,
+    "autoRotateToFov": 90,
+    "autoRotateHorizon": 0,
+    "autoSceneInterval": 120,
+    "bgMusicEnabled": false,
+    "bgMusicFileName": "1.mp3",
+    "bgMusicLoop": true
+  }
+}

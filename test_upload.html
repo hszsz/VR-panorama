@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>测试上传</title>
+</head>
+<body>
+    <h1>测试上传</h1>
+    <input type="file" id="fileInput" multiple accept="image/*">
+    <input type="text" id="folderName" placeholder="文件夹名称" value="test_folder">
+    <button onclick="testUpload()">测试上传</button>
+    <div id="result"></div>
+
+    <script>
+        async function testUpload() {
+            const files = document.getElementById('fileInput').files;
+            const folderName = document.getElementById('folderName').value;
+            const resultDiv = document.getElementById('result');
+
+            if (files.length === 0) {
+                resultDiv.innerHTML = '请先选择文件';
+                return;
+            }
+
+            resultDiv.innerHTML = '正在创建文件夹...';
+
+            try {
+                // 先创建文件夹
+                const createResponse = await fetch('/api/upload/create-folder', {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded'
+                    },
+                    body: `mediaType=IMAGE&folderName=${encodeURIComponent(folderName)}`
+                });
+                const createResult = await createResponse.json();
+                console.log('创建文件夹结果:', createResult);
+
+                if (!createResult.success) {
+                    resultDiv.innerHTML = `创建文件夹失败: ${createResult.message}`;
+                    return;
+                }
+
+                resultDiv.innerHTML = '文件夹创建成功，正在上传文件...';
+
+                // 上传文件
+                const formData = new FormData();
+                for (let i = 0; i < files.length; i++) {
+                    formData.append('files', files[i]);
+                }
+                formData.append('folderName', folderName);
+
+                const uploadResponse = await fetch('/api/upload/vr-image-batch', {
+                    method: 'POST',
+                    credentials: 'include',
+                    body: formData
+                });
+                const uploadResult = await uploadResponse.json();
+                console.log('上传结果:', uploadResult);
+
+                let html = `<h2>上传结果</h2>`;
+                html += `<p>状态: ${uploadResult.success ? '成功' : '失败'}</p>`;
+                html += `<p>消息: ${uploadResult.message}</p>`;
+
+                if (uploadResult.data) {
+                    html += `<p>成功: ${uploadResult.data.successCount}, 失败: ${uploadResult.data.failCount}</p>`;
+                    html += `<h3>详细结果:</h3><ul>`;
+                    uploadResult.data.results.forEach((r, i) => {
+                        html += `<li>${r.filename}: ${r.success ? '成功' : '失败'} - ${r.message}`;
+                        if (r.url) html += `<br>URL: <a href="${r.url}" target="_blank">${r.url}</a>`;
+                        html += `</li>`;
+                    });
+                    html += `</ul>`;
+                }
+
+                resultDiv.innerHTML = html;
+
+            } catch (error) {
+                console.error('上传错误:', error);
+                resultDiv.innerHTML = `错误: ${error.message}`;
+            }
+        }
+    </script>
+</body>
+</html>

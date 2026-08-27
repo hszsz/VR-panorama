@@ -1,0 +1,58 @@
+[ {
+  "id" : "hs_1786593569081_7qg9wa",
+  "name" : "hs_1786593569081_7qg9wa",
+  "title" : "1",
+  "type" : "info",
+  "sceneId" : "scene_2",
+  "targetScene" : "scene_11",
+  "ath" : -22.88,
+  "atv" : 21.68,
+  "icon" : "hotspot",
+  "description" : "",
+  "visible" : true,
+  "enabled" : true,
+  "createdAt" : 1786593584151,
+  "updatedAt" : 1786593584151,
+  "style" : {
+    "url" : "skin/vtourskin_hotspot.png",
+    "crop" : ""
+  }
+}, {
+  "id" : "hs_1786593601117_7tyj5s",
+  "name" : "hs_1786593601117_7tyj5s",
+  "title" : "2",
+  "type" : "info",
+  "sceneId" : "scene_11",
+  "targetScene" : "scene_20",
+  "ath" : 37.8,
+  "atv" : 15.25,
+  "icon" : "hotspot",
+  "description" : "",
+  "visible" : true,
+  "enabled" : true,
+  "createdAt" : 1786593616333,
+  "updatedAt" : 1786593616333,
+  "style" : {
+    "url" : "skin/vtourskin_hotspot.png",
+    "crop" : ""
+  }
+}, {
+  "id" : "hs_1786593641044_604krb",
+  "name" : "hs_1786593641044_604krb",
+  "title" : "3",
+  "type" : "info",
+  "sceneId" : "scene_20",
+  "targetScene" : "scene_2",
+  "ath" : 104.73,
+  "atv" : 8.42,
+  "icon" : "hotspot",
+  "description" : "",
+  "visible" : true,
+  "enabled" : true,
+  "createdAt" : 1786593651749,
+  "updatedAt" : 1786593651749,
+  "style" : {
+    "url" : "skin/vtourskin_hotspot.png",
+    "crop" : ""
+  }
+} ]

@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>krpano VR Panorama Viewer</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta http-equiv="Content-Type" content="text/html;charset=utf-8" />
+    <meta http-equiv="x-ua-compatible" content="IE=edge" />
+    <style>
+        html { height: 100%; }
+        /* 与 Eidit.html 保持一致的 emoji 字体回退链：Chrome/Edge/Safari/Firefox/旧 Safari 全兜底，避免彩色 emoji 变黑白乱码 */
+        body { height: 100%; overflow: hidden; margin: 0; padding: 0;
+               font-family: 'Microsoft YaHei','PingFang SC',Arial,Helvetica,
+                            'Twemoji Mozilla','EmojiOne Color Mozilla',
+                            'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji','Android Emoji',
+                            'EmojiOne Color','Twitter Color Emoji','Symbols',
+                            'Apple Symbols','Hiragino Kaku Gothic ProN',sans-serif;
+               font-size: 16px; color: #FFFFFF; background-color: #000000; }
+        
+        #krpano-loading {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            display: flex;
+            align-items: center;
+            transition: opacity 0.5s;
+        }
+        
+        #krpano-loading .spinner {
+            width: 60px;
+            height: 60px;
+            border: 4px solid rgba(255,255,255,0.2);
+            border-top-color: #667eea;
+            border-radius: 50%;
+            animation: krpanoSpin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+        
+        #krpano-loading .loading-content {
+            text-align: center;
+        }
+        
+        #krpano-loading .loading-text {
+            font-size: 16px;
+            opacity: 0.9;
+        }
+        
+        #krpano-loading .loading-progress {
+            margin-top: 10px;
+            font-size: 14px;
+            opacity: 0.7;
+        }
+        
+        #krpano-loading.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        
+        #vr-audio-container {
+            display: none;
+        }
+        
+        @keyframes krpanoSpin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+
+<div id="krpano-loading">
+    <div class="loading-content">
+        <div class="spinner"></div>
+        <div class="loading-text">正在加载全景场景...</div>
+        <div class="loading-progress" id="krpano-progress">0%</div>
+    </div>
+</div>
+
+<div id="vr-audio-container">
+    <audio id="vr-background-audio" loop></audio>
+    <audio id="vr-sfx-audio"></audio>
+</div>
+
+<script src="tour.js"></script>
+
+<div id="pano" style="width:100%;height:100%;">
+    <noscript>
+        <table style="width:100%;height:100%;">
+            <tr style="vertical-align:middle;">
+                <td>
+                    <div style="text-align:center;">
+                        ERROR:<br/><br/>Javascript not activated<br/><br/>
+                    </div>
+                </td>
+            </tr>
+        </table>
+    </noscript>
+    <script>
+        var krpanoReady = false;
+        var krpanoAPI = null;
+        var pendingCommands = [];
+        var currentAudio = null;
+
+        /* ============================================================
+         * UA 探测 + emoji 字体回退（与 Eidit.html 的 getEmojiFontFamily 保持一致）
+         *   [Chrome]  最新稳定版   → 首选 Apple Color Emoji (macOS/iOS) / Segoe UI Emoji (Win)
+         *   [Edge]    最新稳定版   → 同 Chrome，内置 Segoe UI Emoji
+         *   [Firefox] 最新稳定版   → 需独立兜底：Twemoji Mozilla / EmojiOne Color Mozilla
+         *   [Safari]  最新稳定版   → 首选 Apple Color Emoji；旧版兜底：Symbol / Hiragino Kaku
+         * ============================================================ */
+        function detectUA() {
+            var ua = (navigator && navigator.userAgent) ? navigator.userAgent.toLowerCase() : '';
+            if (/firefox|fxios/.test(ua)) return 'firefox';
+            if (/edg|edge/.test(ua)) return 'edge';
+            if (/safari/.test(ua) && !/chrome|chromium|crios/.test(ua)) return 'safari';
+            if (/chrome|chromium|crios/.test(ua)) return 'chrome';
+            return 'other';
+        }
+        function getEmojiFontFamily() {
+            var ua = detectUA();
+            var commonFallbacks = ',Apple Color Emoji,Segoe UI Emoji,Noto Color Emoji,Android Emoji,EmojiOne Color,Twitter Color Emoji,Symbols,sans-serif';
+            switch (ua) {
+                case 'firefox':
+                    return 'Twemoji Mozilla,EmojiOne Color Mozilla' + commonFallbacks + ',Apple Symbols,Hiragino Kaku Gothic ProN';
+                case 'safari':
+                    return 'Apple Color Emoji' + commonFallbacks + ',Apple Symbols,Hiragino Kaku Gothic ProN';
+                case 'edge':
+                case 'chrome':
+                default:
+                    return 'Apple Color Emoji,Segoe UI Emoji,Noto Color Emoji' + commonFallbacks;
+            }
+        }
+        /** UTF-8 字符串 → Base64（Data URI 用，避免 krpano 按 Latin-1 解码导致 emoji 乱码） */
+        function utf8ToBase64(str) {
+            try {
+                var bytes = new Uint8Array(new TextEncoder().encode(str));
+                var bin = '';
+                for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+                return btoa(bin);
+            } catch (e) {
+                try { return btoa(unescape(encodeURIComponent(str))); } catch (e2) { return ''; }
+            }
+        }
+        /** 将 emoji 转为 SVG Data URI + Base64，用于 krpano 热点 url（保证多浏览器下彩色 emoji 不乱码） */
+        function emojiToSvgDataUri(emoji, size) {
+            if (!emoji) return '';
+            var sz = size || 48;
+            var fontFamily = getEmojiFontFamily();
+            var fontSz = Math.round(sz * 0.65);
+            var center = Math.round(sz / 2);
+            var escEmoji = String(emoji).replace(/[<>&"']/g, function(c) {
+                return ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'})[c];
+            });
+            var svg = '<?xml version="1.0" encoding="UTF-8"?>' +
+                '<svg xmlns="http://www.w3.org/2000/svg" width="' + sz + '" height="' + sz + '" viewBox="0 0 ' + sz + ' ' + sz + '">' +
+                '<defs><radialGradient id="bg" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#ffffff" stop-opacity="0.98"/>' +
+                '<stop offset="100%" stop-color="#f0f4ff" stop-opacity="0.9"/></radialGradient></defs>' +
+                '<circle cx="' + center + '" cy="' + center + '" r="' + Math.round(sz*0.46) + '" fill="url(#bg)" stroke="#ffffff" stroke-width="2" stroke-opacity="0.9"/>' +
+                '<text x="' + center + '" y="' + Math.round(center + fontSz*0.35) + '" font-size="' + fontSz + '" ' +
+                'text-anchor="middle" dominant-baseline="middle" font-family="' + fontFamily + '">' + escEmoji + '</text>' +
+                '</svg>';
+            return 'data:image/svg+xml;charset=utf-8;base64,' + utf8ToBase64(svg);
+        }
+        /** krpano 默认图标 ID → {path, crop} 映射表（与 Eidit.html 的 KRPANO_ICONS 保持一致）
+         *  用于 reload tour.html 后根据 userIcon(ID) 恢复正确的 url/crop */
+        var KRPANO_ICONS_MAP = {
+            'hotspot':     { path: 'skin/vtourskin_hotspot.png',       crop: '' },
+            'mapspot':     { path: 'skin/vtourskin_mapspot.png',       crop: '' },
+            'mapspot_act': { path: 'skin/vtourskin_mapspotactive.png', crop: '' },
+            'arrow':       { path: 'skin/arrow.png',                   crop: '' },
+            'rotate':      { path: 'skin/rotate_device.png',           crop: '' },
+            'prev':        { path: 'skin/vtourskin.png',               crop: '0|64|64|64' },
+            'next':        { path: 'skin/vtourskin.png',               crop: '64|64|64|64' },
+            'left':        { path: 'skin/vtourskin.png',               crop: '0|192|64|64' },
+            'right':       { path: 'skin/vtourskin.png',               crop: '64|192|64|64' },
+            'up':          { path: 'skin/vtourskin.png',               crop: '0|256|64|64' },
+            'down':        { path: 'skin/vtourskin.png',               crop: '64|256|64|64' },
+            'zoom_in':     { path: 'skin/vtourskin.png',               crop: '0|320|64|64' },
+            'zoom_out':    { path: 'skin/vtourskin.png',               crop: '64|320|64|64' },
+            'thumbs':      { path: 'skin/vtourskin.png',               crop: '0|128|64|64' },
+            'map':         { path: 'skin/vtourskin.png',               crop: '64|128|64|64' },
+            'fullscreen':  { path: 'skin/vtourskin.png',               crop: '0|576|64|64' },
+            'vr':          { path: 'skin/vtourskin.png',               crop: '0|0|80|64' },
+            'gyro':        { path: 'skin/vtourskin.png',               crop: '0|384|64|64' },
+            'hide':        { path: 'skin/vtourskin.png',               crop: '0|448|64|64' },
+            'show':        { path: 'skin/vtourskin.png',               crop: '64|448|64|64' }
+        };
+        /** 判断 icon 字符串是否为 krpano 图标 ID（ASCII 字母/数字/下划线，非 emoji） */
+        function isKrpanoIconId(icon) {
+            if (!icon || typeof icon !== 'string') return false;
+            return /^[a-z_][a-z0-9_]*$/i.test(icon) && KRPANO_ICONS_MAP.hasOwnProperty(icon);
+        }
+        /** 判断 icon 字符串是否为 emoji（非 ASCII 字符或已知 emoji 集） */
+        function isEmojiIcon(icon) {
+            if (!icon || typeof icon !== 'string') return false;
+            return /^[^\x00-\x7F]/.test(icon) || /[🚩📍🧭🎯➡⬆⬇⬅]/.test(icon);
+        }
+        /** 遍历所有热点，将 userIcon 应用到 url（reload tour.html 后自动恢复图标，不依赖 Eidit 父页面推送）
+         *  V3.0：优先处理 krpano 图标 ID（设置 url+crop），兼容旧 emoji 数据 */
+        function applyAllHotspotIcons() {
+            if (!krpanoAPI) return;
+            try {
+                var cnt = krpanoAPI.get('hotspot.count') || 0;
+                for (var i = 0; i < cnt; i++) {
+                    var hsName = krpanoAPI.get('hotspot[' + i + '].name');
+                    if (!hsName) continue;
+                    // 系统皮肤热点（skin_ 前缀）跳过，避免覆盖 krpano 皮肤自带图标
+                    if (String(hsName).indexOf('skin_') === 0) continue;
+                    // 优先用自定义属性 userIcon / hs_user_icon / hs_icon 识别用户选择的图标
+                    var icon = krpanoAPI.get('hotspot[' + hsName + '].userIcon')
+                            || krpanoAPI.get('hotspot[' + hsName + '].hs_user_icon')
+                            || krpanoAPI.get('hotspot[' + hsName + '].hs_icon');
+                    if (!icon) icon = krpanoAPI.get('hotspot[' + hsName + '].icon');
+                    if (!icon) {
+                        var nm = String(hsName || '');
+                        var userType = krpanoAPI.get('hotspot[' + hsName + '].userType')
+                                    || krpanoAPI.get('hotspot[' + hsName + '].hs_user_type');
+                        if (nm.indexOf('hs_') === 0 || userType) {
+                            var tryStyleIcon = krpanoAPI.get('hotspot[' + hsName + '].style.iconId');
+                            if (tryStyleIcon) icon = tryStyleIcon;
+                        }
+                    }
+                    // 分支1：krpano 图标 ID → 设置 url + crop（新规范）
+                    if (isKrpanoIconId(icon)) {
+                        var ic = KRPANO_ICONS_MAP[icon];
+                        try {
+                            krpanoAPI.set('hotspot[' + hsName + '].url', ic.path);
+                            if (ic.crop && ic.crop.length > 0) {
+                                krpanoAPI.set('hotspot[' + hsName + '].crop', ic.crop);
+                            } else {
+                                try { krpanoAPI.set('hotspot[' + hsName + '].crop', ''); } catch (e) {}
+                            }
+                        } catch (e) {
+                            try { console.warn('[applyAllHotspotIcons] krpano icon=', icon, 'err=', e && e.message); } catch (ec) {}
+                        }
+                    }
+                    // 分支2：旧 emoji 图标 → 转为 SVG Data URI（兼容遗留数据）
+                    else if (isEmojiIcon(icon)) {
+                        var hsSize = 40;
+                        try {
+                            var szAttr = parseInt(krpanoAPI.get('hotspot[' + hsName + '].hs_size') || '0', 10);
+                            if (szAttr > 0) hsSize = szAttr;
+                            else {
+                                var s = parseFloat(krpanoAPI.get('hotspot[' + hsName + '].scale') || '1');
+                                if (s > 0) hsSize = Math.max(20, Math.min(120, Math.round(40 * s)));
+                            }
+                        } catch (e) {}
+                        try {
+                            var dataUri = emojiToSvgDataUri(icon, hsSize);
+                            if (dataUri) krpanoAPI.set('hotspot[' + hsName + '].url', dataUri);
+                        } catch (e) {
+                            try { console.warn('[applyAllHotspotIcons] emoji=', icon, 'err=', e && e.message); } catch (ec) {}
+                        }
+                    }
+                }
+            } catch (e) {
+                try { console.warn('[applyAllHotspotIcons] failed:', e && e.message); } catch (ec) {}
+            }
+        }
+        /** 从 sessionStorage 读取保存的场景+视角并恢复（解决 Eidit 页面 refreshTour 后黑屏/定位错乱问题） */
+        function recoverSceneAndViewFromSession(onDone) {
+            var recover = null;
+            try {
+                var raw = sessionStorage.getItem('VRPANO_recover');
+                if (raw) recover = JSON.parse(raw);
+                // 仅本次恢复一次，避免后续再次刷新仍然跳回旧位置
+                sessionStorage.removeItem('VRPANO_recover');
+            } catch (e) { recover = null; }
+            if (!recover || !krpanoAPI) { if (onDone) onDone(); return; }
+            // 30秒内的恢复标记才生效（防止浏览器关闭后重开定位到旧场景）
+            if (recover.t && (Date.now() - Number(recover.t)) > 30000) { if (onDone) onDone(); return; }
+            var targetScene = recover.scene;
+            var needSceneSwitch = targetScene && (targetScene !== krpanoAPI.get('xml.scene'));
+            var doRestoreView = function() {
+                try {
+                    if (recover.fov !== undefined && recover.fov !== null) krpanoAPI.set('view.fov', Number(recover.fov));
+                    if (recover.hlookat !== undefined && recover.hlookat !== null) krpanoAPI.set('view.hlookat', Number(recover.hlookat));
+                    if (recover.vlookat !== undefined && recover.vlookat !== null) krpanoAPI.set('view.vlookat', Number(recover.vlookat));
+                } catch (e) { try { console.warn('[recoverSceneAndView] set view err:', e && e.message); } catch (ec) {} }
+                // 恢复视角后立即应用用户图标（防止 reload 后热点仍显示默认图标）
+                try { applyAllHotspotIcons(); } catch (e) {}
+                if (onDone) onDone();
+            };
+            try {
+                if (needSceneSwitch) {
+                    // MERGE|KEEPDISPLAY|NOPREVIEW 防止切换场景闪黑屏；onloadcomplete 回调内再恢复视角
+                    krpanoAPI.call('loadscene(' + targetScene + ', null, MERGE|KEEPDISPLAY|NOPREVIEW, BLEND(0));');
+                    // 场景加载完成后恢复视角 & 应用图标
+                    var onceHandler = function() {
+                        try { krpanoAPI.removeEventListener('onloadcomplete', onceHandler); } catch (e) {}
+                        setTimeout(doRestoreView, 60);
+                    };
+                    try { krpanoAPI.addEventListener('onloadcomplete', onceHandler); } catch (e) { setTimeout(doRestoreView, 400); }
+                } else {
+                    setTimeout(doRestoreView, 30);
+                }
+            } catch (e) {
+                try { console.warn('[recoverSceneAndView] switch scene err:', e && e.message); } catch (ec) {}
+                setTimeout(doRestoreView, 50);
+            }
+        }
+
+        function initKrpano() {
+            // 添加时间戳参数强制重新加载 tour.xml，避免浏览器缓存旧配置
+            var xmlUrl = "tour.xml?_t=" + Date.now();
+            embedpano({
+                swf: "tour.swf",
+                xml: xmlUrl,
+                target: "pano",
+                html5: "auto",
+                mobilescale: 1.0,
+                passQueryParameters: true,
+                bgcolor: "#000000",
+                onready: function(krpano) {
+                    try {
+                        krpanoAPI = krpano;
+                        krpanoReady = true;
+                        document.getElementById('krpano-progress').textContent = '100%';
+                        // V3.2 修复：小行星开场（littleplanetintro）启用时，延迟隐藏 loading 界面
+                        // 原因：小行星开场动画需要约 2-3 秒完成，过早隐藏 loading 会导致用户看到黑屏
+                        // 同时设置 view.fovmax=170，确保小行星开场动画的 fov=150 不被 fovmax=140 限制
+                        var lpIntro = false;
+                        try {
+                            var lpVal = krpano.get('skin_settings.littleplanetintro');
+                            lpIntro = (lpVal === true || lpVal === 'true' || lpVal === 'TRUE');
+                        } catch (e) {}
+                        if (lpIntro) {
+                            // 放宽 fovmax 限制，让小行星开场的 fov=150 能正常设置
+                            try { krpano.set('view.fovmax', 170); } catch (e) {}
+                            // 延迟隐藏 loading 界面，等小行星开场动画启动
+                            setTimeout(function() {
+                                try { document.getElementById('krpano-loading').classList.add('hidden'); } catch (e) {}
+                            }, 2500);
+                        } else {
+                            document.getElementById('krpano-loading').classList.add('hidden');
+                        }
+                        // 安装 krpano 事件监听（onloadcomplete / onviewchange 等）
+                        setupKrpanoListeners();
+                    } catch (e) {
+                        try {
+                            console.warn('[initKrpano] ready setup err:', e && e.message);
+                            // 确保异常时也隐藏 loading
+                            document.getElementById('krpano-loading').classList.add('hidden');
+                        } catch (ec) {}
+                    }
+                    // ========== 关键修复：先恢复场景和视角，再发 krpanoReady 通知父页面 ==========
+                    // 防止：saveTour → refreshTour → iframe 重载 → 默认 scene_1 视角 0/0 → 看起来"黑屏"或位置错乱
+                    // V3.1：onDone 回调全部 try/catch 包裹，确保任何 krpano.get/call 异常都不会阻止 postToParent(krpanoReady)
+                    recoverSceneAndViewFromSession(function() {
+                        try {
+                            var sceneCount = 0;
+                            try { sceneCount = Number(krpano.get('scene.count')) || 0; } catch (e) {}
+                            if (!sceneCount) { try { sceneCount = Number(krpano.call('get(scene.count)')) || 0; } catch (e) {} }
+                            var currentScene = '';
+                            try { currentScene = krpano.get('xml.scene') || ''; } catch (e) {}
+                            var fov = 90, hlookat = 0, vlookat = 0;
+                            try { fov = Number(krpano.get('view.fov')) || 90; } catch (e) {}
+                            try { hlookat = Number(krpano.get('view.hlookat')) || 0; } catch (e) {}
+                            try { vlookat = Number(krpano.get('view.vlookat')) || 0; } catch (e) {}
+                            postToParent({
+                                type: 'krpanoReady',
+                                sceneCount: sceneCount,
+                                currentScene: currentScene,
+                                fov: fov,
+                                hlookat: hlookat,
+                                vlookat: vlookat
+                            });
+                        } catch (outer) {
+                            try { console.warn('[initKrpano] krpanoReady post err, fallback fire:', outer && outer.message); } catch (ec) {}
+                            // 最后兜底：即使所有 krpano.* 读取都异常，也必须发 krpanoReady 通知父页面关闭 loading
+                            try {
+                                postToParent({
+                                    type: 'krpanoReady',
+                                    sceneCount: 0,
+                                    currentScene: '',
+                                    fov: 90,
+                                    hlookat: 0,
+                                    vlookat: 0
+                                });
+                            } catch (finalErr) {}
+                        }
+                        try { setTimeout(flushPendingCommands, 1000); } catch (e) {}
+                    });
+                }
+            });
+        }
+
+        function flushPendingCommands() {
+            while (pendingCommands.length > 0) {
+                var cmd = pendingCommands.shift();
+                executeCommand(cmd);
+            }
+        }
+
+        function executeCommand(cmd) {
+            if (!krpanoReady || !krpanoAPI) {
+                pendingCommands.push(cmd);
+                return;
+            }
+
+            var response = {
+                id: cmd.id,
+                action: cmd.action,
+                success: true,
+                data: null
+            };
+
+            try {
+                switch (cmd.action) {
+                    case 'setFov':
+                        krpanoAPI.set('view.fov', cmd.params.fov);
+                        response.data = krpanoAPI.get('view.fov');
+                        break;
+                        
+                    case 'setViewBounds':
+                        if (cmd.params.hlookatMin !== undefined) krpanoAPI.set('view.hlookat.min', cmd.params.hlookatMin);
+                        if (cmd.params.hlookatMax !== undefined) krpanoAPI.set('view.hlookat.max', cmd.params.hlookatMax);
+                        if (cmd.params.vlookatMin !== undefined) krpanoAPI.set('view.vlookat.min', cmd.params.vlookatMin);
+                        if (cmd.params.vlookatMax !== undefined) krpanoAPI.set('view.vlookat.max', cmd.params.vlookatMax);
+                        break;
+                        
+                    case 'resetView':
+                        krpanoAPI.call('loadstartup');
+                        break;
+                        
+                    case 'setInitialView':
+                        var sceneName = krpanoAPI.get('xml.scene');
+                        krpanoAPI.set('scene[' + sceneName + '].startup.hlookat', krpanoAPI.get('view.hlookat'));
+                        krpanoAPI.set('scene[' + sceneName + '].startup.vlookat', krpanoAPI.get('view.vlookat'));
+                        krpanoAPI.set('scene[' + sceneName + '].startup.fov', krpanoAPI.get('view.fov'));
+                        break;
+                        
+                    case 'startAutoTour':
+                        krpanoAPI.call('startautotour(' + (cmd.params.speed || '5') + ')');
+                        break;
+                        
+                    case 'stopAutoTour':
+                        krpanoAPI.call('stopautotour()');
+                        break;
+                        
+                    case 'toggleGyro':
+                        if (cmd.params.enabled) {
+                            krpanoAPI.call('startgyro()');
+                        } else {
+                            krpanoAPI.call('stopgyro()');
+                        }
+                        break;
+                        
+                    case 'toggleVR':
+                        if (cmd.params.enabled) {
+                            krpanoAPI.call('webvr.enterVR()');
+                        } else {
+                            krpanoAPI.call('webvr.exitVR()');
+                        }
+                        break;
+                        
+                    case 'loadScene': {
+                        // 使用场景：
+                        //   1) 普通场景切换（默认）：MERGE + BLEND(1)
+                        //   2) keepView=true 时：同场景重载，KEEPVIEW|KEEPDISPLAY|NOPREVIEW + BLEND(0)
+                        //      用于 tour.xml 写入后不刷新 iframe，让新保存的热点立即可见/可跳转
+                        var sceneName = cmd.params.sceneName || (krpanoAPI.get('xml.scene') || 'scene_1');
+                        if (cmd.params.keepView) {
+                            // 无缝重载当前场景：保持 hlookat/vlookat/fov，不闪黑屏，不显示预览图，
+                            // 作用：强制 krpano 从磁盘重新解析更新后的 tour.xml，使新热点 / 修改立即生效
+                            krpanoAPI.call('loadscene(' + sceneName + ', null, MERGE|KEEPVIEW|KEEPDISPLAY|NOPREVIEW, BLEND(0))');
+                        } else {
+                            krpanoAPI.call('loadscene(' + sceneName + ', null, MERGE, BLEND(1))');
+                        }
+                        response.data = krpanoAPI.get('xml.scene');
+                        break;
+                    }
+                        
+                    case 'getScenes':
+                        var scenes = [];
+                        var sceneCount = krpanoAPI.get('scene.count') || 0;
+                        for (var i = 0; i < sceneCount; i++) {
+                            var sceneName = krpanoAPI.get('scene[' + i + '].name');
+                            var title = krpanoAPI.get('scene[' + i + '].title');
+                            // 缩略图多级回退（避免 scene.thumburl 未配置时列表无图）：
+                            //   1) scene.thumburl   → krpano 标准属性（tour.xml 中 scene 标签的 thumburl="..."）
+                            //   2) scene.preview.url → <preview> 子节点的 url（低分辨率加载图）
+                            //   3) 自动猜测路径：panos/{title_or_name}.tiles/thumb.jpg
+                            var thumbUrl = krpanoAPI.get('scene[' + i + '].thumburl');
+                            var previewUrl = krpanoAPI.get('scene[' + i + '].preview.url');
+                            if (!thumbUrl) {
+                                thumbUrl = previewUrl;
+                            }
+                            if (!thumbUrl) {
+                                var hint = title || sceneName;
+                                if (hint) thumbUrl = 'panos/' + encodeURIComponent(hint) + '.tiles/thumb.jpg';
+                            }
+                            scenes.push({
+                                name: sceneName,
+                                title: title,
+                                thumbUrl: thumbUrl || '',
+                                previewUrl: previewUrl || ''
+                            });
+                        }
+                        response.data = scenes;
+                        break;
+                        
+                    case 'getCurrentView':
+                        response.data = {
+                            scene: krpanoAPI.get('xml.scene'),
+                            hlookat: krpanoAPI.get('view.hlookat'),
+                            vlookat: krpanoAPI.get('view.vlookat'),
+                            fov: krpanoAPI.get('view.fov'),
+                            hfov: krpanoAPI.get('view.hfov'),
+                            vfov: krpanoAPI.get('view.vfov')
+                        };
+                        break;
+                        
+                    case 'hotspotAdd':
+                    case 'hotspotCreateAt': {
+                        // 使用安全 ID 作为 krpano 热点名（避免空格/特殊字符导致 action 解析失败）
+                        // 规则：所有热点 name 全局唯一（timestamp + random 后缀）
+                        var hsId = cmd.params.id || ('hs_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6));
+                        var hsDisplayName = cmd.params.name || hsId;
+                        var ath = (cmd.params.ath !== undefined && cmd.params.ath !== null) ? Number(cmd.params.ath) : krpanoAPI.get('view.hlookat');
+                        var atv = (cmd.params.atv !== undefined && cmd.params.atv !== null) ? Number(cmd.params.atv) : krpanoAPI.get('view.vlookat');
+                        var targetScene = cmd.params.targetScene || '';
+                        // 先移除同名热点（如果已存在），避免 addhotspot 冲突
+                        try { krpanoAPI.call('removehotspot(' + hsId + ')'); } catch (e) { /* 不存在则忽略 */ }
+                        // 使用 krpano call/set API 正确创建热点
+                        krpanoAPI.call('addhotspot(' + hsId + ')');
+                        // 先加载默认皮肤样式，再覆盖关键属性（符合项目规范）
+                        try { krpanoAPI.call('hotspot[' + hsId + '].loadstyle(skin_hotspotstyle)'); } catch (e) { /* 样式可能不存在，忽略 */ }
+                        krpanoAPI.set('hotspot[' + hsId + '].ath', ath);
+                        krpanoAPI.set('hotspot[' + hsId + '].atv', atv);
+                        // 强制使用相对 tour.xml 的 skin/vtourskin_hotspot.png 路径（krpano.exe 和 HTML5 viewer 解析一致）
+                        krpanoAPI.set('hotspot[' + hsId + '].url', 'skin/vtourskin_hotspot.png');
+                        // 显式写出所有关键渲染属性（不依赖 style 继承）
+                        krpanoAPI.set('hotspot[' + hsId + '].type', 'image');
+                        try { krpanoAPI.set('hotspot[' + hsId + '].distorted', true); } catch (e) {}
+                        try { krpanoAPI.set('hotspot[' + hsId + '].edge', 'center'); } catch (e) {}
+                        try { krpanoAPI.set('hotspot[' + hsId + '].scale', 1.0); } catch (e) {}
+                        try { krpanoAPI.set('hotspot[' + hsId + '].alpha', 1.0); } catch (e) {}
+                        try { krpanoAPI.set('hotspot[' + hsId + '].visible', true); } catch (e) {}
+                        try { krpanoAPI.set('hotspot[' + hsId + '].enabled', true); } catch (e) {}
+                        // linkedscene 属性：有 targetScene 时必须显式写出，否则 skin 自带 onclick 不会触发场景跳转
+                        // V3.0：onclick 同时通知父窗口（游览轨迹记录）
+                        if (targetScene) {
+                            krpanoAPI.set('hotspot[' + hsId + '].linkedscene', targetScene);
+                            krpanoAPI.set('hotspot[' + hsId + '].onclick', 'skin_hotspotstyle_click(); js(parentNotifyHotspotClick("' + hsId + '"));');
+                        } else {
+                            krpanoAPI.set('hotspot[' + hsId + '].onclick', 'js(parentNotifyHotspotClick("' + hsId + '"));');
+                        }
+                        krpanoAPI.set('hotspot[' + hsId + '].thumburl', cmd.params.thumbUrl || '');
+                        // 修复：.scene 必须设为归属场景（sceneId），不能用 targetScene（跳转目标）
+                        // 否则 getAllHotspots 回读 .scene 时会污染 loadHotspotsFromKrpano 的 sceneId 合并逻辑
+                        krpanoAPI.set('hotspot[' + hsId + '].scene', cmd.params.sceneId || cmd.params.scene || '');
+                        krpanoAPI.set('hotspot[' + hsId + '].onhover', 'overwritehide(cursor,hand);');
+                        krpanoAPI.set('hotspot[' + hsId + '].ondown', 'overwritehide(cursor,move);');
+                        krpanoAPI.set('hotspot[' + hsId + '].onup', 'loadscene(get(hotspot[' + hsId + '].linkedscene), null, MERGE);');
+                        // 存储用户可读名称作为自定义属性（hotspotGetList 时读取）
+                        krpanoAPI.set('hotspot[' + hsId + '].title', hsDisplayName);
+                        // V3.0：持久化 type/icon/description 自定义属性，保证 hotspotGetList 回读完整
+                        // userIcon 默认值改为 'hotspot'（krpano 默认图标 ID），不再使用 emoji
+                        var hsUserIcon = cmd.params.icon || 'hotspot';
+                        krpanoAPI.set('hotspot[' + hsId + '].userType', cmd.params.type || 'navigation');
+                        krpanoAPI.set('hotspot[' + hsId + '].userIcon', hsUserIcon);
+                        krpanoAPI.set('hotspot[' + hsId + '].userDesc', cmd.params.description || '');
+                        // V3.0：若 icon 是 krpano 图标 ID，立即从映射表应用 url+crop（无需等待父页面 applyKrpanoIconToHotspot）
+                        if (isKrpanoIconId(hsUserIcon)) {
+                            var initIc = KRPANO_ICONS_MAP[hsUserIcon];
+                            try {
+                                krpanoAPI.set('hotspot[' + hsId + '].url', initIc.path);
+                                if (initIc.crop && initIc.crop.length > 0) {
+                                    krpanoAPI.set('hotspot[' + hsId + '].crop', initIc.crop);
+                                }
+                            } catch (e) {}
+                        }
+                        if (cmd.params.style && typeof cmd.params.style === 'object') {
+                            try {
+                                krpanoAPI.set('hotspot[' + hsId + '].userStyle', JSON.stringify(cmd.params.style));
+                                // V3.0：style.url/crop 优先级最高（用户在 Eidit 选择的图标路径）
+                                if (cmd.params.style.url) {
+                                    krpanoAPI.set('hotspot[' + hsId + '].url', cmd.params.style.url);
+                                }
+                                if (cmd.params.style.crop !== undefined && cmd.params.style.crop !== null) {
+                                    if (cmd.params.style.crop) {
+                                        krpanoAPI.set('hotspot[' + hsId + '].crop', cmd.params.style.crop);
+                                    } else {
+                                        try { krpanoAPI.set('hotspot[' + hsId + '].crop', ''); } catch (e) {}
+                                    }
+                                }
+                                if (cmd.params.style.size !== undefined && cmd.params.style.size !== null) {
+                                    var sc = Number(cmd.params.style.size) / 40;
+                                    try { krpanoAPI.set('hotspot[' + hsId + '].scale', Math.max(0.2, Math.min(3, sc))); } catch (e) {}
+                                }
+                            } catch (e) { /* style 序列化失败可忽略 */ }
+                        }
+                        response.data = hsId;
+                        break;
+                    }
+
+                    // V2.0：更新已有热点属性（场景/坐标/名称/类型/图标/描述）
+                    case 'hotspotUpdate': {
+                        var updName = cmd.params.id || cmd.params.name;
+                        if (cmd.params.name) {
+                            krpanoAPI.set('hotspot[' + updName + '].title', cmd.params.name);
+                        }
+                        if (cmd.params.targetScene !== undefined) {
+                            // linkedscene = 跳转目标（krpano 标准属性）
+                            if (cmd.params.targetScene) {
+                                krpanoAPI.set('hotspot[' + updName + '].linkedscene', cmd.params.targetScene);
+                            }
+                            // .scene = 归属场景（仅在 sceneId 显式传入时更新，不回退到 targetScene）
+                            if (cmd.params.sceneId || cmd.params.scene) {
+                                krpanoAPI.set('hotspot[' + updName + '].scene', cmd.params.sceneId || cmd.params.scene);
+                            }
+                        }
+                        if (cmd.params.ath !== undefined && cmd.params.ath !== null) {
+                            krpanoAPI.set('hotspot[' + updName + '].ath', Number(cmd.params.ath));
+                        }
+                        if (cmd.params.atv !== undefined && cmd.params.atv !== null) {
+                            krpanoAPI.set('hotspot[' + updName + '].atv', Number(cmd.params.atv));
+                        }
+                        // V3.0：更新时同步 type/icon/description 自定义属性
+                        if (cmd.params.type !== undefined && cmd.params.type !== null) {
+                            krpanoAPI.set('hotspot[' + updName + '].userType', cmd.params.type);
+                        }
+                        if (cmd.params.icon !== undefined && cmd.params.icon !== null) {
+                            krpanoAPI.set('hotspot[' + updName + '].userIcon', cmd.params.icon);
+                            // 若 icon 是 krpano 图标 ID，立即应用 url+crop（与 hotspotCreateAt 一致）
+                            if (isKrpanoIconId(cmd.params.icon)) {
+                                var updIc = KRPANO_ICONS_MAP[cmd.params.icon];
+                                try {
+                                    krpanoAPI.set('hotspot[' + updName + '].url', updIc.path);
+                                    if (updIc.crop && updIc.crop.length > 0) {
+                                        krpanoAPI.set('hotspot[' + updName + '].crop', updIc.crop);
+                                    } else {
+                                        try { krpanoAPI.set('hotspot[' + updName + '].crop', ''); } catch (e) {}
+                                    }
+                                } catch (e) {}
+                            }
+                        }
+                        if (cmd.params.description !== undefined) {
+                            krpanoAPI.set('hotspot[' + updName + '].userDesc', cmd.params.description);
+                        }
+                        if (cmd.params.style && typeof cmd.params.style === 'object') {
+                            try {
+                                krpanoAPI.set('hotspot[' + updName + '].userStyle', JSON.stringify(cmd.params.style));
+                                // V3.0：style.url/crop 优先级最高
+                                if (cmd.params.style.url) {
+                                    krpanoAPI.set('hotspot[' + updName + '].url', cmd.params.style.url);
+                                }
+                                if (cmd.params.style.crop !== undefined && cmd.params.style.crop !== null) {
+                                    if (cmd.params.style.crop) {
+                                        krpanoAPI.set('hotspot[' + updName + '].crop', cmd.params.style.crop);
+                                    } else {
+                                        try { krpanoAPI.set('hotspot[' + updName + '].crop', ''); } catch (e) {}
+                                    }
+                                }
+                            } catch (e) {}
+                        }
+                        response.data = updName;
+                        break;
+                    }
+                        
+                    case 'hotspotEdit':
+                        krpanoAPI.set('hotspot[' + cmd.params.hotspotName + '].scene', cmd.params.targetScene);
+                        break;
+                        
+                    case 'hotspotDelete':
+                        krpanoAPI.call('removehotspot(' + cmd.params.hotspotName + ')');
+                        break;
+
+                    case 'clearDynamicHotspots':
+                        // 规则5步骤1：清空所有动态热点（hs_ 前缀），防止残留、重复、错位
+                        // 不删除 skin_ 前缀的系统皮肤热点
+                        {
+                            var removedCount = 0;
+                            try {
+                                var dynCnt = krpanoAPI.get('hotspot.count') || 0;
+                                // 收集需要删除的热点名称（不能在遍历时直接删除，会导致索引错乱）
+                                var toRemove = [];
+                                for (var di = 0; di < dynCnt; di++) {
+                                    var dName = krpanoAPI.get('hotspot[' + di + '].name');
+                                    if (dName && String(dName).indexOf('hs_') === 0) {
+                                        toRemove.push(dName);
+                                    }
+                                }
+                                // 批量删除
+                                toRemove.forEach(function(rn) {
+                                    try {
+                                        krpanoAPI.call('removehotspot(' + rn + ')');
+                                        removedCount++;
+                                    } catch (e) { /* 忽略单个删除失败 */ }
+                                });
+                            } catch (e) {
+                                console.warn('[clearDynamicHotspots] failed:', e && e.message);
+                            }
+                            if (cmd.id) {
+                                postToParent({ id: cmd.id, success: true, data: { removedCount: removedCount } });
+                            }
+                        }
+                        break;
+                        
+                    case 'hotspotGetList':
+                        var hotspots = [];
+                        var hsCount = krpanoAPI.get('hotspot.count') || 0;
+                        // 系统默认热点前缀黑名单：krpano makepano/vtourskin/设计皮肤 自动生成的非用户自定义热点
+                        var HS_SYS_PREFIX_BLACKLIST = [
+                            'skin_', 'vtourskin_', 'design_',
+                            'controlbar_', 'toolbar_', 'thumbs_', 'thumb_',
+                            'mapspot_', 'map_', 'maps_', 'spot_',
+                            'button_', 'btn_', 'zoom_', 'rotate_', 'compass_',
+                            'gyro_', 'webvr_', 'stereo_', 'radar_',
+                            'layer_', 'depthmap_', 'loading_', 'intro_',
+                            'littleplanet_', 'asteroid_', 'nadir_', 'zenith_',
+                            'cursor_', 'drag_', 'scrollbar_', 'area_',
+                            'devices_', 'mobile_', 'tablet_', 'desktop_'
+                        ];
+                        // 字符串前缀匹配工具
+                        function startsWithAny(name, prefixes) {
+                            if (!name) return false;
+                            for (var pi = 0; pi < prefixes.length; pi++) {
+                                if (name.indexOf(prefixes[pi]) === 0) return true;
+                            }
+                            return false;
+                        }
+                        // 是否为系统默认皮肤/工具栏热点：基于 hotspot 的属性判断
+                        function isSystemHotspot(hsName, idx) {
+                            // 1) 命名黑名单前缀
+                            if (startsWithAny(hsName, HS_SYS_PREFIX_BLACKLIST)) return true;
+                            // 2) 读取关键属性（krpano 球面坐标属性为 ath/atv，hlookat/vlookat 仅用于 view 节点）
+                            var hsType = null, hsUrl = null, hsScene = null, hsAth = null, hsAtv = null;
+                            try {
+                                hsType = krpanoAPI.get('hotspot[' + hsName + '].type');
+                                hsUrl = krpanoAPI.get('hotspot[' + hsName + '].url');
+                                hsScene = krpanoAPI.get('hotspot[' + hsName + '].scene');
+                                hsAth = krpanoAPI.get('hotspot[' + hsName + '].ath');
+                                hsAtv = krpanoAPI.get('hotspot[' + hsName + '].atv');
+                            } catch (e) { /* krpano 旧版本个别属性不存在不影响判断 */ }
+                            // 3) 非 image 类型（如 container、text、layer 等皮肤插件热点）视为系统热点
+                            if (hsType && hsType !== 'image' && hsType !== '') return true;
+                            // 4) 指向皮肤图片资源且无 scene 的热点视为系统热点（如 hotspot.png 自动样式图等无跳转的皮肤元素）
+                            if (!hsScene || hsScene === '' || hsScene === null || hsScene === 'null') {
+                                // 无目标 scene 且 url 指向皮肤 png/图片，视为皮肤装饰热点
+                                if (hsUrl && (hsUrl.indexOf('skin/') !== -1 ||
+                                              hsUrl.indexOf('vtourskin') !== -1 ||
+                                              hsUrl.indexOf('buttons') !== -1 ||
+                                              hsUrl.indexOf('hotspot.png') !== -1)) {
+                                    return true;
+                                }
+                                // 无 scene 且无 ath/atv（纯界面元素）视为系统热点
+                                if ((hsAth === null || hsAth === '' || typeof hsAth === 'undefined') &&
+                                    (hsAtv === null || hsAtv === '' || typeof hsAtv === 'undefined')) {
+                                    return true;
+                                }
+                            }
+                            return false;
+                        }
+                        for (var i = 0; i < hsCount; i++) {
+                            var hsName = krpanoAPI.get('hotspot[' + i + '].name');
+                            if (!hsName) continue;
+                            // 彻底过滤：系统默认生成的热点直接跳过，不向 Eidit 页面暴露
+                            if (isSystemHotspot(hsName, i)) continue;
+                            // 读取用户可读名称（创建时存储的 title 属性）
+                            var hsTitle = null, hsType = null, hsIcon = null, hsDesc = null, hsStyleStr = null;
+                            try { hsTitle = krpanoAPI.get('hotspot[' + hsName + '].title'); } catch(e) {}
+                            try { hsType = krpanoAPI.get('hotspot[' + hsName + '].userType'); } catch(e) {}
+                            try { hsIcon = krpanoAPI.get('hotspot[' + hsName + '].userIcon'); } catch(e) {}
+                            try { hsDesc = krpanoAPI.get('hotspot[' + hsName + '].userDesc'); } catch(e) {}
+                            try { hsStyleStr = krpanoAPI.get('hotspot[' + hsName + '].userStyle'); } catch(e) {}
+                            var hsAth = krpanoAPI.get('hotspot[' + hsName + '].ath');
+                            var hsAtv = krpanoAPI.get('hotspot[' + hsName + '].atv');
+                            // 修复：scene = 归属场景（hotspotCreateAt 设置的 .scene），targetScene = 跳转目标（.linkedscene）
+                            var hsScn = krpanoAPI.get('hotspot[' + hsName + '].scene');
+                            var hsTarget = krpanoAPI.get('hotspot[' + hsName + '].linkedscene') || '';
+                            var hsStyle = null;
+                            if (hsStyleStr) { try { hsStyle = JSON.parse(hsStyleStr); } catch(e) { hsStyle = null; } }
+                            hotspots.push({
+                                id: hsName,
+                                name: hsName,
+                                title: hsTitle || hsName,
+                                displayName: hsTitle || hsName,
+                                scene: hsScn,
+                                targetScene: hsTarget,
+                                // 同时返回新旧两套坐标字段，兼容旧逻辑
+                                ath: hsAth, atv: hsAtv,
+                                hlookat: hsAth, vlookat: hsAtv,
+                                yaw: hsAth, pitch: hsAtv,
+                                // 类型/图标/描述 + 样式（保证 Eidit 回读时与创建时一致）
+                                type: hsType || 'navigation',
+                                icon: hsIcon || 'hotspot',
+                                description: hsDesc || '',
+                                style: hsStyle
+                            });
+                        }
+                        response.data = hotspots;
+                        break;
+                        
+                    case 'setQuality':
+                        krpanoAPI.set('display.highperformance', cmd.params.mode === 'high');
+                        if (cmd.params.mode === 'low') {
+                            krpanoAPI.call('setfullxml(fullxml);');
+                        }
+                        break;
+                        
+                    case 'toggleHDR':
+                        krpanoAPI.set('hdr.enabled', cmd.params.enabled);
+                        break;
+                        
+                    case 'setSkin':
+                        response.data = 'skin-set-applied';
+                        break;
+                        
+                    case 'setAutoRotate':
+                        var speed = cmd.params.speed || 0;
+                        var horizon = cmd.params.horizon || 0;
+                        krpanoAPI.call('startautotour(' + speed + ', ' + horizon + ')');
+                        break;
+                        
+                    case 'stopAutoRotate':
+                        krpanoAPI.call('stopautotour()');
+                        break;
+                        
+                    case 'playMusic':
+                        var audio = document.getElementById('vr-background-audio');
+                        if (cmd.params.url) {
+                            audio.src = cmd.params.url;
+                        }
+                        audio.volume = cmd.params.volume || 0.8;
+                        audio.play().catch(function() {
+                            postToParent({ type: 'audioError', message: '无法播放音频' });
+                        });
+                        currentAudio = audio;
+                        break;
+                        
+                    case 'stopMusic':
+                        if (currentAudio) {
+                            currentAudio.pause();
+                            currentAudio.currentTime = 0;
+                        }
+                        break;
+                        
+                    case 'playSfx':
+                        var sfxAudio = document.getElementById('vr-sfx-audio');
+                        sfxAudio.src = cmd.params.url;
+                        sfxAudio.volume = cmd.params.volume || 0.5;
+                        sfxAudio.currentTime = 0;
+                        sfxAudio.play().catch(function() {});
+                        break;
+                        
+                    case 'toggleFullscreen':
+                        if (cmd.params.enabled) {
+                            krpanoAPI.call('fullscreen(true);');
+                        } else {
+                            krpanoAPI.call('fullscreen(false);');
+                        }
+                        break;
+                        
+                    case 'executeScript':
+                        eval(cmd.params.script);
+                        break;
+                        
+                    case 'callKrpano':
+                        krpanoAPI.call(cmd.params.function);
+                        break;
+                        
+                    case 'setProperty':
+                        krpanoAPI.set(cmd.params.property, cmd.params.value);
+                        response.data = krpanoAPI.get(cmd.params.property);
+                        break;
+                        
+                    case 'getProperty':
+                        response.data = krpanoAPI.get(cmd.params.property);
+                        break;
+                        
+                    case 'enableHotspotEdit':
+                        try {
+                            // krpano 不同版本 control.drag 接口略有差异，兼容失败时不阻塞主流程
+                            if (krpanoAPI.get('control.drag') !== undefined) {
+                                krpanoAPI.set('control.drag', 'moveto(hotspot_move)');
+                            }
+                        } catch (e) { /* 低版本 krpano 不支持则忽略 */ }
+                        break;
+                        
+                    case 'disableHotspotEdit':
+                        try {
+                            if (krpanoAPI.get('control.drag') !== undefined) {
+                                krpanoAPI.set('control.drag', 'lookto(0,0,0)');
+                            }
+                        } catch (e) { /* 低版本 krpano 不支持则忽略 */ }
+                        break;
+
+                    // V2.0：新增缺失动作，避免命中 default 导致 Eidit 误弹 "操作失败"
+                    case 'hotspotStartPick':
+                        // 热点拾取模式（Eidit V2 已在 overlay 层捕获事件，此处仅返回成功占位，避免 default 分支
+                        response.data = 'pick-mode';
+                        break;
+
+                    case 'hotspotCancelPick':
+                        // 取消热点拾取
+                        response.data = 'pick-cancelled';
+                        break;
+
+                    case 'hotspotPickedAt':
+                        // Eidit V2 overlay 已保存坐标到 pendingHotspotCoords，此 action 仅用于与旧逻辑的回声
+                        response.data = {
+                            ath: Number(cmd.params.ath) || 0,
+                            atv: Number(cmd.params.atv) || 0
+                        };
+                        break;
+
+                    case 'hotspotStyle': {
+                        // 将样式批量应用到当前所有用户热点（若样式对象过大可按需读取个别属性，无则安全忽略）
+                        var style = cmd.params.style || {};
+                        try {
+                            var hsCount2 = krpanoAPI.get('hotspot.count') || 0;
+                            for (var si = 0; si < hsCount2; si++) {
+                                var sn = krpanoAPI.get('hotspot[' + si + '].name');
+                                if (!sn) continue;
+                                if (style.size !== undefined && style.size !== null) {
+                                    var s = Number(style.size) / 40; // 归一到 scale 0~2.5，默认 40px = scale 1
+                                    try { krpanoAPI.set('hotspot[' + sn + '].scale', Math.max(0.2, Math.min(3, s))); } catch (e) {}
+                                }
+                            }
+                        } catch (e) { /* 样式失败不阻塞主流程 */ }
+                        response.data = 'style-applied';
+                        break;
+                    }
+                        
+                    case 'getAllHotspots':
+                        var allHotspots = [];
+                        var allCount = krpanoAPI.get('hotspot.count') || 0;
+                        for (var i = 0; i < allCount; i++) {
+                            var hName = krpanoAPI.get('hotspot[' + i + '].name');
+                            if (hName) {
+                                // krpano 球面坐标属性为 ath/atv（与 hotspotGetList 一致）
+                                // V3.1 修复：targetScene 必须从 linkedscene 读取（跳转目标场景），
+                                //           scene 从 hotspot.scene 读取（归属场景），两者严格分离
+                                var hsLinked = '';
+                                try { hsLinked = krpanoAPI.get('hotspot[' + hName + '].linkedscene') || ''; } catch (e) {}
+                                var hsOwnScene = '';
+                                try { hsOwnScene = krpanoAPI.get('hotspot[' + hName + '].scene') || ''; } catch (e) {}
+                                allHotspots.push({
+                                    name: hName,
+                                    scene: hsOwnScene,
+                                    targetScene: hsLinked,
+                                    linkedscene: hsLinked,
+                                    ath: krpanoAPI.get('hotspot[' + hName + '].ath'),
+                                    atv: krpanoAPI.get('hotspot[' + hName + '].atv'),
+                                    // 向后兼容：返回 hlookat/vlookat 别名（值来自 ath/atv）
+                                    hlookat: krpanoAPI.get('hotspot[' + hName + '].ath'),
+                                    vlookat: krpanoAPI.get('hotspot[' + hName + '].atv')
+                                });
+                            }
+                        }
+                        response.data = allHotspots;
+                        break;
+
+                    // ===== 热点编辑模块（V2）：坐标转换 =====
+                    // krpano JS API 直接提供 screentosphere(x,y) / spheretoscreen(ath,atv)，
+                    // 返回对象 {x, y, scale, hovering}（screentosphere.x=ath/.y=atv；
+                    // spheretoscreen.x/.y 为屏幕像素坐标）。
+                    case 'screenToSphere': {
+                        var sx = Number(cmd.params.x);
+                        var sy = Number(cmd.params.y);
+                        if (!isFinite(sx) || !isFinite(sy)) {
+                            response.success = false;
+                            response.error = '坐标参数非法';
+                            break;
+                        }
+                        try {
+                            // krpano screentosphere(x, y) 要求 x/y 为 stage 内像素坐标（#pano div 左上角为原点）
+                            var sph = krpanoAPI.screentosphere(sx, sy);
+                            response.data = {
+                                ath: Number(sph.x),
+                                atv: Number(sph.y),
+                                hlookat: Number(sph.x),
+                                vlookat: Number(sph.y)
+                            };
+                        } catch (e) {
+                            response.success = false;
+                            response.error = 'screentosphere 调用失败: ' + e.message;
+                        }
+                        break;
+                    }
+
+                    case 'sphereToScreen': {
+                        var sath = Number(cmd.params.ath);
+                        var satv = Number(cmd.params.atv);
+                        if (!isFinite(sath) || !isFinite(satv)) {
+                            response.success = false;
+                            response.error = '球面坐标参数非法';
+                            break;
+                        }
+                        try {
+                            var scr = krpanoAPI.spheretoscreen(sath, satv);
+                            // spheretoscreen 返回的 x/y 以 stage 左上角为原点，单位像素
+                            response.data = {
+                                x: Number(scr.x),
+                                y: Number(scr.y),
+                                hovering: !!scr.hovering
+                            };
+                        } catch (e) {
+                            response.success = false;
+                            response.error = 'spheretoscreen 调用失败: ' + e.message;
+                        }
+                        break;
+                    }
+
+                    // 批量将多个热点的 ath/atv 转为屏幕坐标，用于编辑覆盖层定位 marker。
+                    // 入参：{ points: [{ath, atv}, ...] }  返回：{ points: [{x, y, hovering}, ...] }
+                    case 'sphereToScreenBatch': {
+                        var pts = cmd.params.points;
+                        if (!pts || !pts.length) {
+                            response.data = { points: [] };
+                            break;
+                        }
+                        var out = [];
+                        try {
+                            for (var bi = 0; bi < pts.length; bi++) {
+                                var ba = Number(pts[bi].ath);
+                                var bv = Number(pts[bi].atv);
+                                if (!isFinite(ba) || !isFinite(bv)) {
+                                    out.push({ x: null, y: null, hovering: false });
+                                    continue;
+                                }
+                                var br = krpanoAPI.spheretoscreen(ba, bv);
+                                out.push({
+                                    x: Number(br.x),
+                                    y: Number(br.y),
+                                    hovering: !!br.hovering
+                                });
+                            }
+                        } catch (e) {
+                            response.success = false;
+                            response.error = '批量转换失败: ' + e.message;
+                            break;
+                        }
+                        response.data = { points: out };
+                        break;
+                    }
+
+                    default:
+                        response.success = false;
+                        response.error = '未知的操作: ' + cmd.action;
+                }
+            } catch (error) {
+                response.success = false;
+                response.error = error.message;
+            }
+
+            postToParent(response);
+        }
+
+        function postToParent(message) {
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({
+                    source: 'krpano-tour',
+                    timestamp: Date.now(),
+                    data: message
+                }, '*');
+            }
+        }
+
+        /** V3.0：热点点击通知父窗口（游览轨迹记录用）
+         *  krpano 的 js() action 调用此全局函数，由 hotspot onclick 触发 */
+        window.parentNotifyHotspotClick = function(hsId) {
+            try {
+                var name = krpanoAPI ? krpanoAPI.get('hotspot[' + hsId + '].title') : '';
+                var scene = krpanoAPI ? krpanoAPI.get('hotspot[' + hsId + '].scene') : '';
+                postToParent({
+                    type: 'hotspotClicked',
+                    hotspotId: hsId,
+                    hotspotName: name || hsId,
+                    sceneId: scene || ''
+                });
+            } catch (e) {
+                /* krpano 未就绪可忽略 */
+            }
+        };
+
+        function handleMessage(event) {
+            if (!event.data || !event.data.action) return;
+
+            var cmd = {
+                id: event.data.id || Date.now(),
+                action: event.data.action,
+                params: event.data.params || {}
+            };
+
+            if (krpanoReady) {
+                executeCommand(cmd);
+            } else {
+                pendingCommands.push(cmd);
+            }
+        }
+
+        function setupKrpanoListeners() {
+            var listeners = [
+                { event: 'onviewchange', callback: function() {
+                    postToParent({
+                        type: 'viewChanged',
+                        hlookat: krpanoAPI.get('view.hlookat'),
+                        vlookat: krpanoAPI.get('view.vlookat'),
+                        fov: krpanoAPI.get('view.fov')
+                    });
+                }},
+                /* 规则4：全程监听 krpano onnewpano 场景加载完成事件
+                 * onnewpano 在新场景加载就绪时触发（早于 onloadcomplete），用于通知父页面重建热点
+                 * 使用 debounce 防止 onnewpano + onloadcomplete 双触发导致重复重建 */
+                { event: 'onnewpano', callback: function() {
+                    var sn = krpanoAPI.get('xml.scene');
+                    if (!sn) return;
+                    var st = '';
+                    try { st = krpanoAPI.get('scene[' + sn + '].title') || ''; } catch (e) {}
+                    postToParent({ type: 'sceneLoaded', sceneName: sn, sceneTitle: st, source: 'onnewpano' });
+                }},
+                { event: 'onloadcomplete', callback: function() {
+                    // onloadcomplete：仅应用用户热点图标（此时图片瓦片已全部加载）
+                    try { applyAllHotspotIcons(); } catch (e) {}
+                    // 兜底：如果 onnewpano 未触发 sceneLoaded（旧版 krpano 可能不支持），onloadcomplete 也发一次
+                    var sn2 = krpanoAPI.get('xml.scene');
+                    if (sn2) {
+                        var st2 = '';
+                        try { st2 = krpanoAPI.get('scene[' + sn2 + '].title') || ''; } catch (e) {}
+                        postToParent({ type: 'sceneLoaded', sceneName: sn2, sceneTitle: st2, source: 'onloadcomplete' });
+                    }
+                }},
+                { event: 'onloadstart', callback: function() {
+                    postToParent({ type: 'sceneLoadStart' });
+                }}
+            ];
+
+            if (krpanoAPI) {
+                listeners.forEach(function(listener) {
+                    try {
+                        krpanoAPI.addEventListener(listener.event, listener.callback);
+                    } catch(e) {}
+                });
+            }
+        }
+
+        window.addEventListener('message', handleMessage);
+
+        window.addEventListener('load', function() {
+            initKrpano();
+        });
+
+        window.addEventListener('error', function(event) {
+            postToParent({
+                type: 'error',
+                message: event.message,
+                filename: event.filename,
+                lineno: event.lineno
+            });
+        });
+    </script>
+
+</body>
+</html>

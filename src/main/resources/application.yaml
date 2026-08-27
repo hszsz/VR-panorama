@@ -1,0 +1,86 @@
+spring:
+  application:
+    name: VR-Panorama
+  datasource:
+    url: jdbc:mysql://localhost:3306/vrpano?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
+    username: vrpano
+    password: vrpano
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      connection-timeout: 30000
+      maximum-pool-size: 10
+      minimum-idle: 5
+      idle-timeout: 600000
+      max-lifetime: 1800000
+  sql:
+    init:
+      mode: never
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+  thymeleaf:
+    cache: false
+    prefix: classpath:/templates/
+    suffix: .html
+    mode: HTML
+    encoding: UTF-8
+  web:
+    resources:
+      static-locations: classpath:/static/,file:./uploads/,file:./VRimage/,file:./VRvideo/
+      add-mappings: true
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 2GB
+      max-request-size: 2GB
+      file-size-threshold: 0
+
+server:
+  port: 8080
+  servlet:
+    context-path: /
+    session:
+      timeout: 60m
+  tomcat:
+    connection-timeout: 600000
+    keep-alive-timeout: 300000
+
+logging:
+  level:
+    root: INFO
+    com.vrpano: DEBUG
+    org.springframework.web: INFO
+    org.hibernate: INFO
+    com.zaxxer.hikari: INFO
+
+# 文件上传配置
+file:
+  upload:
+    path: ./uploads/
+    max-size: 100MB
+  vrimage:
+    base-path: ./VRimage
+  vrvideo:
+    base-path: ./VRvideo
+  # 可扩展的媒体类型配置（逗号分隔）
+  # 注册用户时会为每个媒体类型创建对应的目录
+  media-types: image,video
+  # 是否在用户目录下创建默认子文件夹（与用户名同名）
+  create-default-subfolder: true
+
+compression:
+  image:
+    quality: 0.85
+    max-compression-attempts: 3
+  video:
+    crf: 20
+    preset: slow
+    audio-bitrate: 128k
+  ffmpeg:
+    path: C:\Users\huang\scoop\shims\ffmpeg.exe
+  min-savings-percent: 40

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>VR多图上传修复测试</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; background: #f5f5f5; }
+        .test-section { background: white; padding: 15px; margin: 10px 0; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        h2 { color: #333; }
+        .success { color: green; }
+        .error { color: red; }
+        .info { color: #666; }
+        #consoleLog { background: #1e1e1e; color: #fff; padding: 10px; font-family: monospace; max-height: 200px; overflow-y: auto; }
+    </style>
+</head>
+<body>
+    <h1>VR多图上传功能修复验证</h1>
+    
+    <div class="test-section">
+        <h2>测试说明</h2>
+        <p>此测试页面用于验证VR多图上传功能的修复效果。请按照以下步骤操作：</p>
+        <ol>
+            <li>访问 <a href="http://localhost:8080/login" target="_blank">登录页面</a> 并登录</li>
+            <li>登录后访问 <a href="http://localhost:8080/Upload-VR-Image" target="_blank">VR图片上传页面</a></li>
+            <li>点击"选择图片上传"按钮，检查是否弹出文件选择对话框</li>
+            <li>选择图片后，检查是否显示预览</li>
+            <li>点击"确认上传"按钮，检查是否正常上传</li>
+        </ol>
+    </div>
+    
+    <div class="test-section">
+        <h2>预期修复内容</h2>
+        <ul>
+            <li><strong>文件输入框定位修复</strong>: 从 left:-9999px;top:-9999px 改为 left:-9999px;top:0</li>
+            <li><strong>三重初始化机制</strong>: onclick + capture + body监听三种方式绑定</li>
+            <li><strong>延迟DOM绑定</strong>: 确保DOM元素加载完成后再绑定事件</li>
+            <li><strong>调试日志</strong>: 添加console.log帮助定位问题</li>
+        </ul>
+    </div>
+    
+    <div class="test-section">
+        <h2>控制台日志监控</h2>
+        <p>请在浏览器控制台(F12)查看以下日志：</p>
+        <div id="consoleLog">
+            <div class="info">等待访问上传页面...</div>
+        </div>
+    </div>
+    
+    <div class="test-section">
+        <h2>JavaScript诊断代码</h2>
+        <p>可以在浏览器控制台执行以下代码进行诊断：</p>
+        <pre style="background:#f0f0f0;padding:10px;border-radius:4px;overflow-x:auto;">
+// 检查按钮是否存在
+var btn = document.getElementById('vrpanoUploadBtn');
+console.log('按钮存在:', btn !== null);
+
+// 检查文件输入框是否存在
+var input = document.getElementById('vrpanoFileInput');
+console.log('文件输入框存在:', input !== null);
+
+// 检查文件输入框定位样式
+if (input) {
+    console.log('文件输入框样式:', input.style.cssText);
+}
+
+// 检查按钮的onclick事件
+if (btn) {
+    console.log('按钮onclick:', btn.onclick !== null);
+}
+
+// 手动触发文件选择
+if (input) {
+    console.log('尝试手动触发input.click()...');
+    input.click();
+}
+        </pre>
+    </div>
+    
+    <script>
+        // 监听console.log并显示在页面上
+        (function() {
+            var consoleLogDiv = document.getElementById('consoleLog');
+            var originalLog = console.log;
+            console.log = function() {
+                var args = Array.from(arguments);
+                var msg = args.map(function(a) { return typeof a === 'object' ? JSON.stringify(a) : a; }).join(' ');
+                var div = document.createElement('div');
+                div.textContent = msg;
+                if (msg.includes('[VR多图上传]')) {
+                    div.style.color = '#4fc3f7';
+                } else if (msg.includes('成功') || msg.includes('PASS')) {
+                    div.style.color = '#4caf50';
+                } else if (msg.includes('失败') || msg.includes('ERROR')) {
+                    div.style.color = '#f44336';
+                }
+                consoleLogDiv.appendChild(div);
+                originalLog.apply(console, args);
+            };
+        })();
+    </script>
+</body>
+</html>

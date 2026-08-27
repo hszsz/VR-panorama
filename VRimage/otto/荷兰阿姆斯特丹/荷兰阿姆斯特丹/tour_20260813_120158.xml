@@ -1,0 +1,80 @@
+﻿<krpano version="1.20.9" title="Virtual Tour">
+<include url="skin/vtourskin.xml" />
+<!-- customize skin settings: maps, gyro, webvr, thumbnails, tooltips, layout, design, ... -->
+<skin_settings maps="false" maps_type="google" maps_bing_api_key="" maps_google_api_key="" gyro="true" gyro_keeplookingdirection="false" webvr="true" webvr_keeplookingdirection="true" webvr_prev_next_hotspots="true" autotour="false" littleplanetintro="true" title="true" thumbs="true" tooltips_buttons="false" tooltips_thumbs="false" tooltips_hotspots="false" tooltips_mapspots="false" loadscene_flags="MERGE" controlbar_show="true" title_show="true" />
+<!--
+	    For an alternative skin design either change the <skin_settings> values 
+	    from above or optionally include one of the predefined designs from below.
+	-->
+<!-- <include url="skin/vtourskin_design_flat_light.xml"  /> -->
+<!-- <include url="skin/vtourskin_design_glass.xml"       /> -->
+<include url="skin/vtourskin_design_ultra_light.xml" />
+<!-- <include url="skin/vtourskin_design_117.xml"         /> -->
+<!-- <include url="skin/vtourskin_design_117round.xml"    /> -->
+<!-- <include url="skin/vtourskin_design_black.xml"       /> -->
+<!-- startup action - load the first scene -->
+<action name="startup" autorun="onstart">
+		if(startscene === null OR !scene[get(startscene)], copy(startscene,scene[0].name); );
+		loadscene(get(startscene), null, MERGE);
+		if(startactions !== null, startactions() );
+	</action>
+<autorotate enabled="true" waittime="0.5" accel="1.0" speed="1.0" horizon="0.0" tofov="90" />
+<events
+        onnewpano="delayedcall(autoscene,120,nextscene);"
+        onremovepano="stopdelayedcall(autoscene);" />
+<action name="nextscene">
+        add(newsceneindex, scene[get(xml.scene)].index, 1);
+        if(newsceneindex LT scene.count,
+            loadscene(get(scene[get(newsceneindex)].name), null, MERGE, BLEND(0.5));
+        );
+        update_button_states();
+    </action>
+<plugin name="soundinterface"
+        url="%SWFPATH%/plugins/soundinterface.swf"
+        alturl="%SWFPATH%/plugins/soundinterface.js"
+        rootpath=""
+        preload="true"
+        keep="true"
+        />
+<action name="stopsounds">
+        stopsound(bgsnd);
+        stopsound(bgsnd1);
+    </action>
+<action name="bgsnd_action" autorun="onstart">
+        playsound(bgsnd, "1.mp3",0);
+    </action>
+<action name="bgsnd_action1" autorun="onstart">
+        playsound(bgsnd, "1.mp3",0);
+    </action>
+<!--
+-->
+<!--
+-->
+<scene name="scene_2" title="2" onstart="" thumburl="panos/2.tiles/thumb.jpg" lat="" lng="" heading="">
+<control bouncinglimits="calc:image.cube ? true : false" />
+<view hlookat="0.0" vlookat="0.0" fovtype="MFOV" fov="120" maxpixelzoom="2.0" fovmin="70" fovmax="140" limitview="auto" />
+<preview url="panos/2.tiles/preview.jpg" />
+<image>
+<cube url="panos/2.tiles/%s/l%l/%v/l%l_%s_%v_%h.jpg" multires="512,640,1280" />
+</image>
+<hotspot name="hs_1786593569081_7qg9wa" style="skin_hotspotstyle" ath="-22.88" atv="21.68" onclick="loadscene(scene_11, null, MERGE, BLEND(1));" linkedscene="scene_11" hs_id="hs_1786593569081_7qg9wa" hs_type="info" hs_scene="scene_2" hs_name="hs_1786593569081_7qg9wa" hs_shape="circle" hs_color="" hs_animation="none" hs_preset="" hs_icon="hotspot" hs_user_icon="hotspot" hs_user_type="info" hs_user_desc="" hs_target_scene="scene_11" hs_size="32" hs_visible="true" hs_enabled="true" hs_created="1786593584151" hs_updated="1786593584151" hs_image_url="" hs_video_url="" hs_link_url="" hs_link_target="_blank" hs_desc="" hs_onclick="" hs_style_name="" hs_pos_x="0" hs_pos_y="0" hs_width="32.0" hs_height="32.0" hs_category="circle" url="skin/vtourskin_hotspot.png" />
+</scene>
+<scene name="scene_11" title="11" onstart="" thumburl="panos/11.tiles/thumb.jpg" lat="" lng="" heading="">
+<control bouncinglimits="calc:image.cube ? true : false" />
+<view hlookat="0.0" vlookat="0.0" fovtype="MFOV" fov="120" maxpixelzoom="2.0" fovmin="70" fovmax="140" limitview="auto" />
+<preview url="panos/11.tiles/preview.jpg" />
+<image>
+<cube url="panos/11.tiles/%s/l%l/%v/l%l_%s_%v_%h.jpg" multires="512,640,1280" />
+</image>
+<hotspot name="hs_1786593601117_7tyj5s" style="skin_hotspotstyle" ath="37.8" atv="15.25" onclick="loadscene(scene_20, null, MERGE, BLEND(1));" linkedscene="scene_20" hs_id="hs_1786593601117_7tyj5s" hs_type="info" hs_scene="scene_11" hs_name="hs_1786593601117_7tyj5s" hs_shape="circle" hs_color="" hs_animation="none" hs_preset="" hs_icon="hotspot" hs_user_icon="hotspot" hs_user_type="info" hs_user_desc="" hs_target_scene="scene_20" hs_size="32" hs_visible="true" hs_enabled="true" hs_created="1786593616333" hs_updated="1786593616333" hs_image_url="" hs_video_url="" hs_link_url="" hs_link_target="_blank" hs_desc="" hs_onclick="" hs_style_name="" hs_pos_x="0" hs_pos_y="0" hs_width="32.0" hs_height="32.0" hs_category="circle" url="skin/vtourskin_hotspot.png" />
+</scene>
+<scene name="scene_20" title="20" onstart="" thumburl="panos/20.tiles/thumb.jpg" lat="" lng="" heading="">
+<control bouncinglimits="calc:image.cube ? true : false" />
+<view hlookat="0.0" vlookat="0.0" fovtype="MFOV" fov="120" maxpixelzoom="2.0" fovmin="70" fovmax="140" limitview="auto" />
+<preview url="panos/20.tiles/preview.jpg" />
+<image>
+<cube url="panos/20.tiles/%s/l%l/%v/l%l_%s_%v_%h.jpg" multires="512,640,1280" />
+</image>
+<hotspot name="hs_1786593641044_604krb" style="skin_hotspotstyle" ath="104.73" atv="8.42" onclick="loadscene(scene_2, null, MERGE, BLEND(1));" linkedscene="scene_2" hs_id="hs_1786593641044_604krb" hs_type="info" hs_scene="scene_20" hs_name="hs_1786593641044_604krb" hs_shape="circle" hs_color="" hs_animation="none" hs_preset="" hs_icon="hotspot" hs_user_icon="hotspot" hs_user_type="info" hs_user_desc="" hs_target_scene="scene_2" hs_size="32" hs_visible="true" hs_enabled="true" hs_created="1786593651749" hs_updated="1786593651749" hs_image_url="" hs_video_url="" hs_link_url="" hs_link_target="_blank" hs_desc="" hs_onclick="" hs_style_name="" hs_pos_x="0" hs_pos_y="0" hs_width="32.0" hs_height="32.0" hs_category="circle" url="skin/vtourskin_hotspot.png" />
+</scene>
+</krpano>

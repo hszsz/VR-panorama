@@ -1,0 +1,4892 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VRpano - 漫游空间</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        :root {
+            --sidebar-bg: rgb(28, 25, 181);
+            --sidebar-hover: rgba(255, 255, 255, 0.15);
+            --sidebar-active: rgba(255, 255, 255, 0.25);
+            --sidebar-text: #ffffff;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* 动态彩虹渐变背景 - 慢速 */
+        .rainbow-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background: linear-gradient(45deg, 
+                #ff0000, #ff7f00, #ffff00, #00ff00, 
+                #0000ff, #4b0082, #9400d3, #ff0000);
+            background-size: 400% 400%;
+            animation: rainbowSlow 30s ease infinite;
+        }
+
+        @keyframes rainbowSlow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* 左侧固定侧边栏 */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 260px;
+            height: 100vh;
+            background: var(--sidebar-bg);
+            color: var(--sidebar-text);
+            z-index: 1000;
+            transition: transform 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 4px 0 15px rgba(0,0,0,0.3);
+        }
+
+        .sidebar-header {
+            padding: 20px 15px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .sidebar-header a {
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .sidebar-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px 0;
+        }
+
+        .sidebar-footer {
+            padding: 15px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            font-size: 12px;
+            color: rgba(255,255,255,0.6);
+            text-align: center;
+        }
+
+        /* 导航菜单 */
+        .nav-menu {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .nav-item {
+            position: relative;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            padding: 14px 20px;
+            color: var(--sidebar-text);
+            text-decoration: none;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            border: none;
+            background: none;
+            width: 100%;
+            font-size: 15px;
+        }
+
+        .nav-link:hover {
+            background: var(--sidebar-hover);
+            color: #fff;
+        }
+
+        .nav-link.active {
+            background: var(--sidebar-active);
+            border-left: 3px solid #fff;
+        }
+
+        .nav-link i {
+            font-size: 18px;
+            margin-right: 12px;
+            width: 24px;
+            text-align: center;
+        }
+
+        .nav-link .arrow {
+            margin-left: auto;
+            transition: transform 0.3s ease;
+            font-size: 12px;
+        }
+
+        .nav-link.collapsed .arrow {
+            transform: rotate(-90deg);
+        }
+
+        /* 下拉菜单 */
+        .submenu {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+            background: rgba(0,0,0,0.15);
+        }
+
+        .submenu.show {
+            max-height: 200px;
+        }
+
+        .submenu .nav-link {
+            padding-left: 56px;
+            font-size: 14px;
+        }
+
+        .submenu .nav-link i {
+            font-size: 16px;
+        }
+
+        /* 主内容区 */
+        .main-content {
+            margin-left: 260px;
+            min-height: 100vh;
+            padding: 20px;
+            transition: margin-left 0.3s ease;
+        }
+
+        /* 顶部栏 */
+        .topbar {
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            padding: 15px 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: relative;
+            z-index: 1050;
+        }
+
+        .topbar-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .topbar-breadcrumb {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .topbar-user {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            padding: 8px 12px;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .topbar-user:hover {
+            background: rgba(0,0,0,0.05);
+        }
+
+        .topbar-user-name {
+            font-size: 14px;
+            font-weight: 500;
+            color: #333;
+            white-space: nowrap;
+        }
+
+        .topbar-user-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .user-dropdown {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            margin-top: 8px;
+            min-width: 160px;
+            background: #1a1a1a;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-10px);
+            transition: all 0.25s ease;
+            z-index: 9999;
+            padding: 6px 0;
+            box-sizing: border-box;
+            outline: none;
+        }
+
+        .user-dropdown.show {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        .user-dropdown-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 16px;
+            font-size: 14px;
+            color: #e0e0e0;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: none;
+            background: none;
+            width: 100%;
+            text-align: left;
+        }
+
+        .user-dropdown-item:hover {
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+        }
+
+        .user-dropdown-item:active {
+            background: rgba(255,255,255,0.15);
+        }
+
+        .user-dropdown-item i {
+            width: 18px;
+            text-align: center;
+            color: #999;
+        }
+
+        .user-dropdown-item:hover i {
+            color: #fff;
+        }
+
+        .user-dropdown-divider {
+            height: 1px;
+            background: rgba(255,255,255,0.1);
+            margin: 6px 0;
+        }
+
+        /* 工作台下拉菜单 */
+        .workspace-dropdown {
+            position: relative;
+            cursor: pointer;
+        }
+
+        .workspace-dropdown-header {
+            border-radius: 16px;
+            padding: 25px;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .workspace-dropdown-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.1), transparent);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .workspace-dropdown:hover .workspace-dropdown-header {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 35px rgba(0,0,0,0.25);
+        }
+
+        .workspace-dropdown:hover .workspace-dropdown-header::before {
+            opacity: 1;
+        }
+
+        .workspace-dropdown-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            background: rgba(255,255,255,0.15);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            flex-shrink: 0;
+            transition: all 0.3s ease;
+            position: relative;
+            z-index: 1;
+        }
+
+        .workspace-dropdown:hover .workspace-dropdown-icon {
+            transform: scale(1.05);
+            background: rgba(255,255,255,0.25);
+        }
+
+        .workspace-dropdown-info {
+            flex: 1;
+            min-width: 0;
+            position: relative;
+            z-index: 1;
+        }
+
+        .workspace-dropdown-info h4 {
+            font-size: 32px;
+            font-weight: 700;
+            margin: 0 0 4px 0;
+            color: #fff;
+            line-height: 1;
+            transition: all 0.3s ease;
+        }
+
+        .workspace-dropdown-info p {
+            margin: 0;
+            font-size: 14px;
+            color: rgba(255,255,255,0.9);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-weight: 500;
+        }
+
+        .workspace-dropdown-arrow {
+            font-size: 16px;
+            color: rgba(255,255,255,0.9);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            flex-shrink: 0;
+            position: relative;
+            z-index: 1;
+        }
+
+        .workspace-dropdown.open .workspace-dropdown-arrow {
+            transform: rotate(180deg);
+        }
+
+        .workspace-project-badge {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            min-width: 24px;
+            height: 24px;
+            background: #fff;
+            color: rgb(28,25,181);
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 6px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            animation: badgePulse 2s ease-in-out infinite;
+            z-index: 2;
+        }
+
+        .workspace-dropdown.video .workspace-project-badge {
+            color: #27B399;
+        }
+
+        @keyframes badgePulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .workspace-dropdown-menu {
+            position: absolute;
+            top: calc(100% + 10px);
+            left: 0;
+            right: 0;
+            background: #fff;
+            border-radius: 14px;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.18);
+            overflow: hidden;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-15px) scale(0.95);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            /* 同时显示10个完整项目，单个项目高度固定40px：10 * 40 = 400px */
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid rgba(0,0,0,0.05);
+            /* 高性能滚动：硬件加速 + 触摸滑动 */
+            -webkit-overflow-scrolling: touch;
+            will-change: scroll-position;
+            scroll-behavior: smooth;
+        }
+
+        .workspace-dropdown.open .workspace-dropdown-menu {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0) scale(1);
+        }
+
+        .workspace-dropdown-menu::before {
+            content: '';
+            position: absolute;
+            top: -6px;
+            left: 20px;
+            width: 12px;
+            height: 12px;
+            background: #fff;
+            transform: rotate(45deg);
+            border-left: 1px solid rgba(0,0,0,0.05);
+            border-top: 1px solid rgba(0,0,0,0.05);
+        }
+
+        .workspace-dropdown-list {
+            padding: 6px 0;
+        }
+
+        .workspace-dropdown-item {
+            /* 单个项目高度固定为40px，确保10个项目完整显示 */
+            height: 40px;
+            box-sizing: border-box;
+            padding: 0 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: background-color 0.2s ease, padding 0.2s ease, transform 0.15s ease;
+            cursor: pointer;
+            border-left: 4px solid transparent;
+            position: relative;
+            text-decoration: none;
+            color: inherit;
+            overflow: hidden;
+        }
+
+        a.workspace-dropdown-item:hover {
+            text-decoration: none;
+            color: inherit;
+        }
+
+        .workspace-dropdown-item::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: linear-gradient(180deg, rgb(28,25,181), #4a47d4);
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+
+        .workspace-dropdown.video .workspace-dropdown-item::before {
+            background: linear-gradient(180deg, #27B399, #2ecc71);
+        }
+
+        .workspace-dropdown-item:hover {
+            background: #f8f9fc;
+            padding-left: 20px;
+        }
+
+        .workspace-dropdown-item:hover::before {
+            opacity: 1;
+        }
+
+        .workspace-dropdown-item:active {
+            transform: scale(0.98);
+            background: #eef2f7;
+        }
+
+        .workspace-dropdown-item.selected {
+            background: #f0f4ff;
+            border-left-color: rgb(28,25,181);
+        }
+
+        .workspace-dropdown.video .workspace-dropdown-item.selected {
+            background: #f0fff8;
+            border-left-color: #27B399;
+        }
+
+        .workspace-dropdown-item i {
+            font-size: 18px;
+            color: rgb(28,25,181);
+            flex-shrink: 0;
+            transition: transform 0.2s ease;
+        }
+
+        .workspace-dropdown.video .workspace-dropdown-item i {
+            color: #27B399;
+        }
+
+        .workspace-dropdown-item:hover i {
+            transform: scale(1.1);
+        }
+
+        .workspace-dropdown-item span {
+            flex: 1;
+            font-size: 14px;
+            color: #333;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-weight: 500;
+        }
+
+        /* 漫游项目名称：文字溢出时显示省略号(...) */
+        .workspace-project-name {
+            flex: 1;
+            min-width: 0;
+            font-size: 14px;
+            color: #333;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-weight: 500;
+            text-decoration: none;
+            transition: color 0.2s ease;
+        }
+
+        .workspace-dropdown-item:hover .workspace-project-name {
+            color: rgb(28,25,181);
+        }
+
+        .workspace-dropdown.video .workspace-dropdown-item:hover .workspace-project-name {
+            color: #27B399;
+        }
+
+        /* VR图片漫游区域内：修改按钮文字为白色（深色渐变背景），漫游名保留黑色 */
+        .workspace-edit-btn span {
+            color: #fff !important;
+            flex: initial;
+            font-weight: 600;
+        }
+
+        /* VR图片漫游区域内：按钮外图标为黑色，按钮内图标为白色 */
+        #image-projects-dropdown .workspace-dropdown-item > i {
+            color: #333 !important;
+        }
+        .workspace-edit-btn i {
+            color: #fff !important;
+        }
+
+        .workspace-edit-btn {
+            flex-shrink: 0;
+            padding: 4px 10px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #fff;
+            background: linear-gradient(135deg, rgb(28,25,181), #4a47d4);
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            z-index: 2;
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            text-decoration: none;
+        }
+        .workspace-dropdown.video .workspace-edit-btn {
+            background: linear-gradient(135deg, #27B399, #2ecc71);
+        }
+        .workspace-edit-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(28,25,181,0.25);
+            color: #fff;
+            text-decoration: none;
+        }
+        .workspace-dropdown.video .workspace-edit-btn:hover {
+            box-shadow: 0 4px 12px rgba(39,179,153,0.3);
+        }
+
+        .workspace-empty {
+            padding: 35px 20px;
+            text-align: center;
+            color: #999;
+            font-size: 14px;
+        }
+
+        .workspace-empty i {
+            font-size: 32px;
+            color: #ddd;
+            margin-bottom: 12px;
+            display: block;
+        }
+
+        .workspace-dropdown-menu::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .workspace-dropdown-menu::-webkit-scrollbar-track {
+            background: #f8f9fa;
+            border-radius: 3px;
+        }
+
+        .workspace-dropdown-menu::-webkit-scrollbar-thumb {
+            background: #c1c7cd;
+            border-radius: 3px;
+        }
+
+        .workspace-dropdown-menu::-webkit-scrollbar-thumb:hover {
+            background: #a8aeb5;
+        }
+
+        /* VR图片漫游浏览方式下拉菜单 */
+        .vr-browse-dropdown {
+            position: relative;
+            width: 100%;
+        }
+
+        .vr-browse-dropdown-toggle {
+            width: 100%;
+            padding: 10px 15px;
+            border: 1px solid #ced4da;
+            border-radius: 8px;
+            background: #fff;
+            color: #333;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .vr-browse-dropdown-toggle:hover {
+            border-color: rgb(28,25,181);
+            box-shadow: 0 0 0 2px rgba(28,25,181,0.1);
+        }
+
+        .vr-browse-dropdown-toggle:focus {
+            outline: none;
+            border-color: rgb(28,25,181);
+            box-shadow: 0 0 0 2px rgba(28,25,181,0.2);
+        }
+
+        .vr-browse-dropdown-toggle.is-invalid {
+            border-color: #dc3545;
+            box-shadow: 0 0 0 2px rgba(220, 53, 69, 0.2);
+        }
+
+        .vr-browse-dropdown-menu {
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0;
+            right: 0;
+            background: #fff;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-5px);
+            transition: all 0.2s ease;
+        }
+
+        .vr-browse-dropdown-menu.show {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        .vr-browse-dropdown-item {
+            padding: 12px 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .vr-browse-dropdown-item:hover {
+            background: #f8f9fa;
+        }
+
+        .vr-browse-dropdown-item i {
+            color: rgb(28,25,181);
+            font-size: 16px;
+        }
+
+        /* 资源选择窗口样式 */
+        .resource-modal-container {
+            display: flex;
+            height: 500px;
+            overflow: hidden;
+        }
+
+        .resource-sidebar {
+            width: 30%;
+            max-width: 320px;
+            min-width: 200px;
+            background: #f8f9fa;
+            border-right: 1px solid #e9ecef;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .resource-sidebar-header {
+            padding: 15px 20px;
+            font-weight: 600;
+            color: #333;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border-bottom: 1px solid #e9ecef;
+            background: #fff;
+        }
+
+        .resource-sidebar-header i {
+            color: rgb(28,25,181);
+        }
+
+        .resource-sidebar-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px 0;
+        }
+
+        .resource-folder-item {
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 14px;
+            color: #333;
+            position: relative;
+        }
+
+        .resource-folder-item span,
+        .resource-folder-item a.resource-folder-link {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            flex: 1;
+            text-decoration: none;
+            color: inherit;
+            display: block;
+        }
+
+        .resource-folder-item a.resource-folder-link:hover {
+            text-decoration: underline;
+            color: rgb(28,25,181);
+        }
+
+        .resource-folder-item[data-title]:hover::after {
+            content: attr(data-title);
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -120%);
+            background: #333;
+            color: #fff;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            white-space: nowrap;
+            z-index: 10000;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            pointer-events: none;
+            max-width: 300px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .resource-folder-item:hover {
+            background: #e9ecef;
+        }
+
+        .resource-folder-item.active {
+            background: rgba(28,25,181,0.1);
+            color: rgb(28,25,181);
+            font-weight: 500;
+        }
+
+        .resource-folder-item i {
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
+        .resource-folder-item .bi-folder {
+            color: #f39c12;
+        }
+
+        .resource-folder-item.active .bi-folder {
+            color: rgb(28,25,181);
+        }
+
+        .resource-folder-item.has-children > i:first-child {
+            transition: transform 0.2s ease;
+        }
+
+        .resource-folder-item.has-children.expanded > i:first-child {
+            transform: rotate(90deg);
+        }
+
+        .resource-folder-children {
+            padding-left: 20px;
+            display: none;
+        }
+
+        .resource-folder-children.show {
+            display: block;
+        }
+
+        .resource-folder-item.depth-1 { padding-left: 35px; }
+        .resource-folder-item.depth-2 { padding-left: 50px; }
+        .resource-folder-item.depth-3 { padding-left: 65px; }
+        .resource-folder-item.depth-4 { padding-left: 80px; }
+
+        .resource-loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+        }
+
+        .resource-main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #fff;
+        }
+
+        .resource-main-header {
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .resource-breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .resource-breadcrumb i {
+            color: rgb(28,25,181);
+        }
+
+        .resource-breadcrumb span {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .resource-main-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .resource-empty {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: #999;
+        }
+
+        .resource-empty p {
+            margin-top: 15px;
+            font-size: 14px;
+        }
+
+        .resource-image-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 15px;
+        }
+
+        .resource-image-item {
+            aspect-ratio: 1;
+            border-radius: 8px;
+            overflow: hidden;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .resource-image-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .resource-image-item.selected {
+            border-color: rgb(28,25,181);
+        }
+
+        .resource-image-item.selected::after {
+            content: '';
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            width: 20px;
+            height: 20px;
+            background: rgb(28,25,181);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 12px;
+        }
+
+        .resource-image-item.selected::before {
+            content: '\f267';
+            font-family: 'bootstrap-icons';
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            width: 18px;
+            height: 18px;
+            background: rgb(28,25,181);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 11px;
+            z-index: 1;
+        }
+
+        .resource-image-thumb {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        .resource-image-thumb.loaded {
+            opacity: 1;
+        }
+
+        .resource-image-loading {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #f8f9fa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1;
+        }
+
+        .resource-image-placeholder {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 24px;
+        }
+
+        /* 内容卡片 */
+        .content-card {
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .content-card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+
+        .content-card p {
+            color: #666;
+            line-height: 1.8;
+        }
+
+        /* 页面切换 */
+        .page-section {
+            display: none;
+        }
+
+        .page-section.active {
+            display: block;
+            animation: fadeIn 0.4s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 移动端菜单按钮 */
+        .mobile-toggle {
+            display: none;
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            z-index: 1100;
+            background: var(--sidebar-bg);
+            color: #fff;
+            border: none;
+            width: 45px;
+            height: 45px;
+            border-radius: 10px;
+            font-size: 20px;
+            cursor: pointer;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+
+        /* 遮罩层 */
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 999;
+        }
+
+        .sidebar-overlay.show {
+            display: block;
+        }
+
+        /* 模态框样式 */
+        .modal-content {
+            border-radius: 16px;
+            border: none;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        .modal-header {
+            background: linear-gradient(135deg, rgb(28,25,181), #4a47d4);
+            color: #fff;
+            border-radius: 16px 16px 0 0;
+            border-bottom: none;
+        }
+
+        .modal-header .btn-close {
+            filter: invert(1);
+        }
+
+        .modal-body {
+            padding: 25px;
+        }
+
+        /* 功能卡片 */
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .feature-card {
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            border-radius: 12px;
+            padding: 25px;
+            text-align: center;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            cursor: pointer;
+            border: 2px solid transparent;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+            border-color: rgb(28,25,181);
+        }
+
+        .feature-card i {
+            font-size: 40px;
+            color: rgb(28,25,181);
+            margin-bottom: 15px;
+        }
+
+        .feature-card h4 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .feature-card p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+
+            .sidebar.show {
+                transform: translateX(0);
+            }
+
+            .main-content {
+                margin-left: 0;
+                padding: 70px 15px 15px;
+            }
+
+            .mobile-toggle {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+
+            .feature-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .workspace-dropdown-header {
+                padding: 20px;
+            }
+
+            .workspace-dropdown-icon {
+                width: 45px;
+                height: 45px;
+                font-size: 22px;
+            }
+
+            .workspace-dropdown-info h4 {
+                font-size: 28px;
+            }
+
+            .workspace-dropdown-info p {
+                font-size: 13px;
+            }
+
+            .workspace-dropdown-menu {
+                position: fixed;
+                top: 100px;
+                left: 15px;
+                right: 15px;
+                max-height: calc(100vh - 150px);
+                border-radius: 16px;
+                box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+            }
+
+            .workspace-dropdown-menu::before {
+                display: none;
+            }
+        }
+
+        @media (max-width: 576px) {
+            .workspace-dropdown-header {
+                padding: 18px;
+            }
+
+            .workspace-dropdown-icon {
+                width: 40px;
+                height: 40px;
+                font-size: 20px;
+            }
+
+            .workspace-dropdown-info h4 {
+                font-size: 24px;
+            }
+
+            .workspace-dropdown-info p {
+                font-size: 12px;
+            }
+
+            .workspace-project-badge {
+                min-width: 22px;
+                height: 22px;
+                font-size: 11px;
+            }
+        }
+
+        /* 滚动条美化 */
+        .sidebar-body::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        .sidebar-body::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .sidebar-body::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.3);
+            border-radius: 3px;
+        }
+
+        /* 按钮样式 */
+        .btn-primary-custom {
+            background: linear-gradient(135deg, rgb(28,25,181), #4a47d4);
+            border: none;
+            border-radius: 10px;
+            padding: 12px 30px;
+            color: #fff;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary-custom:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(28,25,181,0.4);
+            color: #fff;
+        }
+
+        /* 媒体资源卡片 */
+        .media-card {
+            background: #fff;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+            transition: all 0.3s ease;
+        }
+
+        .media-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+
+        .media-card .media-thumb {
+            height: 160px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 50px;
+        }
+
+        .media-card .media-info {
+            padding: 15px;
+        }
+
+        .media-card .media-info h5 {
+            font-size: 15px;
+            margin-bottom: 5px;
+            color: #333;
+        }
+
+        .media-card .media-info p {
+            font-size: 12px;
+            color: #999;
+            margin-bottom: 0;
+        }
+
+        /* 目录卡片样式 */
+        .library-folder-card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-left: 4px solid transparent;
+        }
+
+        .library-folder-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+
+        .library-folder-card.image {
+            border-left-color: #667eea;
+        }
+
+        .library-folder-card.video {
+            border-left-color: #dc3545;
+        }
+
+        .library-folder-card .folder-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+
+        .library-folder-card .folder-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            color: #fff;
+        }
+
+        .library-folder-card.image .folder-icon {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+        }
+
+        .library-folder-card.video .folder-icon {
+            background: linear-gradient(135deg, #dc3545, #c82333);
+        }
+
+        .library-folder-card .folder-name {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .library-folder-card .folder-meta {
+            display: flex;
+            gap: 20px;
+            font-size: 13px;
+            color: #999;
+        }
+
+        /* 缩略图卡片样式 */
+        .thumbnail-card {
+            background: #fff;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 3px solid transparent;
+            position: relative;
+        }
+
+        .thumbnail-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+
+        .thumbnail-card.image {
+            border-color: #667eea;
+        }
+
+        .thumbnail-card.video {
+            border-color: #dc3545;
+        }
+
+        .thumbnail-card .thumb-preview {
+            aspect-ratio: 16/9;
+            background: linear-gradient(135deg, #f5f7fa, #e4e8ec);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #999;
+            font-size: 32px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .thumbnail-card.image .thumb-preview {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: #fff;
+        }
+
+        .thumbnail-card.video .thumb-preview {
+            background: linear-gradient(135deg, #dc3545, #c82333);
+            color: #fff;
+        }
+
+        .thumbnail-card .thumb-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .thumbnail-card .thumb-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            pointer-events: none;
+        }
+
+        .thumbnail-card .thumb-fallback {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+        }
+
+        .thumbnail-card.image .thumb-fallback {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: #fff;
+        }
+
+        .thumbnail-card.video .thumb-fallback {
+            background: linear-gradient(135deg, #dc3545, #c82333);
+            color: #fff;
+        }
+
+        .thumbnail-card .thumb-video-placeholder {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            background: linear-gradient(135deg, #dc3545, #c82333);
+            color: #fff;
+        }
+
+        .thumbnail-card .play-overlay {
+            position: absolute;
+            width: 48px;
+            height: 48px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(4px);
+        }
+
+        .thumbnail-card .thumb-info {
+            padding: 12px;
+        }
+
+        .thumbnail-card .thumb-info h6 {
+            font-size: 13px;
+            margin-bottom: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: #333;
+        }
+
+        .thumbnail-card .thumb-info p {
+            font-size: 11px;
+            color: #999;
+            margin: 0;
+        }
+
+        .thumbnail-card .thumb-actions {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            display: flex;
+            gap: 4px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .thumbnail-card:hover .thumb-actions {
+            opacity: 1;
+        }
+
+        .thumbnail-card .thumb-actions .btn {
+            width: 28px;
+            height: 28px;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            font-size: 12px;
+            backdrop-filter: blur(4px);
+        }
+
+        /* 骨架屏样式 */
+        .skeleton-folder {
+            background: #f5f7fa;
+            border-radius: 12px;
+            padding: 20px;
+            animation: skeleton-loading 1.5s infinite;
+        }
+
+        .skeleton-line {
+            height: 20px;
+            background: #e4e8ec;
+            border-radius: 4px;
+            margin-bottom: 10px;
+            animation: skeleton-loading 1.5s infinite;
+        }
+
+        .skeleton-line.short {
+            width: 60%;
+        }
+
+        .skeleton-icon {
+            width: 48px;
+            height: 48px;
+            background: #e4e8ec;
+            border-radius: 10px;
+            animation: skeleton-loading 1.5s infinite;
+        }
+
+        @keyframes skeleton-loading {
+            0% { opacity: 0.6; }
+            50% { opacity: 1; }
+            100% { opacity: 0.6; }
+        }
+
+        /* 渐变背景 */
+        .bg-gradient-to-t {
+            background: linear-gradient(to top, var(--tw-gradient-from), var(--tw-gradient-to));
+        }
+
+        .from-black\/80 {
+            --tw-gradient-from: rgba(0,0,0,0.8);
+            --tw-gradient-to: transparent;
+        }
+
+        /* 漫游空间下拉菜单 */
+        .roamspace-dropdown {
+            position: relative;
+            cursor: pointer;
+        }
+
+        .roamspace-dropdown-toggle {
+            padding: 8px 16px;
+            background: rgba(28,25,181,0.1);
+            border: 1px solid rgba(28,25,181,0.2);
+            border-radius: 8px;
+            color: rgb(28,25,181);
+            font-size: 14px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .roamspace-dropdown-toggle:hover {
+            background: rgba(28,25,181,0.2);
+            border-color: rgba(28,25,181,0.4);
+        }
+
+        .roamspace-dropdown-toggle:focus {
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(28,25,181,0.2);
+        }
+
+        .roamspace-project-badge {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            min-width: 20px;
+            height: 20px;
+            background: #dc3545;
+            color: #fff;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 4px;
+        }
+
+        .roamspace-dropdown-menu {
+            position: absolute;
+            top: calc(100% + 8px);
+            right: 0;
+            min-width: 220px;
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-10px);
+            transition: all 0.25s ease;
+            border: 1px solid rgba(0,0,0,0.05);
+            max-height: 350px;
+            overflow-y: auto;
+        }
+
+        .roamspace-dropdown.open .roamspace-dropdown-menu {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        .roamspace-dropdown-menu::before {
+            content: '';
+            position: absolute;
+            top: -6px;
+            right: 15px;
+            width: 12px;
+            height: 12px;
+            background: #fff;
+            transform: rotate(45deg);
+            border-left: 1px solid rgba(0,0,0,0.05);
+            border-top: 1px solid rgba(0,0,0,0.05);
+        }
+
+        .roamspace-dropdown-list {
+            padding: 6px 0;
+        }
+
+        .roamspace-dropdown-item {
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border-left: 3px solid transparent;
+        }
+
+        .roamspace-dropdown-item:hover {
+            background: #f0f4ff;
+            border-left-color: rgb(28,25,181);
+        }
+
+        .roamspace-dropdown-item:active {
+            background: #e6ebf5;
+        }
+
+        .roamspace-dropdown-item i {
+            font-size: 16px;
+            color: rgb(28,25,181);
+            flex-shrink: 0;
+        }
+
+        .roamspace-dropdown-item span {
+            flex: 1;
+            font-size: 14px;
+            color: #333;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-weight: 500;
+        }
+
+        .roamspace-dropdown-item .folder-info {
+            font-size: 12px;
+            color: #999;
+            font-weight: 400;
+            margin-top: 2px;
+        }
+
+        .roamspace-empty {
+            padding: 25px 16px;
+            text-align: center;
+            color: #999;
+            font-size: 14px;
+        }
+
+        .roamspace-empty i {
+            font-size: 28px;
+            color: #ddd;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .roamspace-dropdown-menu::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        .roamspace-dropdown-menu::-webkit-scrollbar-track {
+            background: #f8f9fa;
+            border-radius: 3px;
+        }
+
+        .roamspace-dropdown-menu::-webkit-scrollbar-thumb {
+            background: #c1c7cd;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+    <!-- 动态彩虹背景 -->
+    <div class="rainbow-bg"></div>
+
+    <!-- 移动端菜单按钮 -->
+    <button class="mobile-toggle" onclick="toggleSidebar()">
+        <i class="bi bi-list"></i>
+    </button>
+
+    <!-- 遮罩层 -->
+    <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+    <!-- 左侧固定侧边栏 -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <a class="c-VRpano-logo c-header_logo" href="/index" aria-label="VRpano">
+                <span class="c-VRpano-logo_small" aria-hidden="true">
+                    <span class="o-icon">
+                        <svg class="svg-logo-small" focusable="false" aria-hidden="true" width="24" height="24">
+                            <circle cx="12" cy="12" r="10" fill="url(#luxGradient)" opacity="0.8"/>
+                            <defs>
+                                <linearGradient id="luxGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="#6A2490" />
+                                    <stop offset="100%" stop-color="#27B399" />
+                                </linearGradient>
+                            </defs>
+                        </svg>
+                    </span>
+                </span>
+                <svg width="160" height="42" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="luxGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#6A2490" />
+                            <stop offset="100%" stop-color="#27B399" />
+                        </linearGradient>
+                    </defs>
+                    <text x="3" y="32" font-family="Segoe UI, Roboto, sans-serif" font-size="28" font-weight="700" letter-spacing="1px" fill="url(#luxGradient)">VRpano</text>
+                </svg>
+            </a>
+        </div>
+
+        <div class="sidebar-body">
+            <ul class="nav-menu">
+                <!-- 创建漫游（下拉菜单） -->
+                <li class="nav-item">
+                    <button class="nav-link collapsed" onclick="toggleSubmenu(this)">
+                        <i class="bi bi-plus-circle"></i>
+                        <span>创建漫游</span>
+                        <i class="bi bi-chevron-down arrow"></i>
+                    </button>
+                    <ul class="submenu">
+                        <li>
+                            <a href="/View" class="nav-link">
+                                <i class="bi bi-image"></i>
+                                <span>VR 图片漫游</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="#" class="nav-link" data-bs-toggle="modal" data-bs-target="#vrVideoModal">
+                                <i class="bi bi-camera-video"></i>
+                                <span>VR 视频漫游</span>
+                            </a>
+                        </li>
+                    </ul>
+                </li>
+
+                <!-- 工作台 -->
+                <li class="nav-item">
+                    <a href="#" class="nav-link" onclick="switchPage('workbench', this)">
+                        <i class="bi bi-grid-1x2"></i>
+                        <span>工作台</span>
+                    </a>
+                </li>
+
+                <!-- 漫游空间 -->
+                <li class="nav-item">
+                    <a href="#" class="nav-link active" onclick="switchPage('roamspace', this)">
+                        <i class="bi bi-globe"></i>
+                        <span>漫游空间</span>
+                    </a>
+                </li>
+
+                <!-- 我的媒体资源 -->
+                <li class="nav-item">
+                    <a href="#" class="nav-link" onclick="switchPage('media', this)">
+                        <i class="bi bi-folder2-open"></i>
+                        <span>我的媒体资源</span>
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <div class="sidebar-footer">
+            <div>VRpano &copy; 2026</div>
+            <div style="margin-top:5px;font-size:11px;">沉浸式VR体验平台</div>
+        </div>
+    </aside>
+
+    <!-- 主内容区 -->
+    <main class="main-content">
+        <!-- 漫游空间页面 -->
+        <section id="roamspace" class="page-section active">
+            <div class="topbar">
+                <div class="topbar-title">
+                    <i class="bi bi-globe" style="color:rgb(28,25,181);margin-right:10px;"></i>
+                    漫游空间
+                </div>
+                <div class="d-flex align-items-center gap-3">
+                    <div class="topbar-breadcrumb">
+                        <i class="bi bi-house-door"></i> 首页 / 漫游空间
+                    </div>
+                    <div class="roamspace-dropdown">
+                        <button class="roamspace-dropdown-toggle" onclick="toggleRoamspaceDropdown(event)">
+                            <i class="bi bi-collection-play" style="margin-right:8px;"></i>
+                            <span>我的漫游项目</span>
+                            <i class="bi bi-chevron-down"></i>
+                            <span class="roamspace-project-badge" id="roamspace-project-badge" style="display:none;">0</span>
+                        </button>
+                        <div class="roamspace-dropdown-menu" id="roamspace-dropdown-menu">
+                            <div class="roamspace-dropdown-list" id="roamspace-dropdown-list">
+                                <div class="roamspace-empty"><i class="bi bi-images"></i>暂无漫游项目</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="topbar-user" onclick="toggleUserDropdown(event)">
+                        <div class="topbar-user-avatar" id="user-avatar">
+                            <i class="bi bi-person"></i>
+                        </div>
+                        <span class="topbar-user-name" id="current-username">[[${username}]]</span>
+                        <i class="bi bi-chevron-down" id="user-dropdown-arrow"></i>
+                        <div class="user-dropdown" id="user-dropdown">
+                            <button class="user-dropdown-item" id="logout-btn" onclick="event.stopPropagation(); logoutUser()">
+                                <i class="bi bi-box-arrow-right"></i>
+                                <span id="logout-text">退出登录</span>
+                                <span id="logout-loading" style="display:none;" class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content-card">
+                <h2><i class="bi bi-stars" style="color:rgb(28,25,181);margin-right:10px;"></i>欢迎来到 VRpano 漫游空间</h2>
+                <p>在这里，您可以探索令人惊叹的虚拟现实世界。我们提供高质量的VR全景图片和视频漫游体验，让您足不出户就能身临其境地感受世界各地的美景。</p>
+
+                <div class="feature-grid">
+                    <div class="feature-card" onclick="window.location.href='/View'">
+                        <i class="bi bi-image"></i>
+                        <h4>VR 图片漫游</h4>
+                        <p>上传全景图片，创建沉浸式360度图片漫游体验</p>
+                    </div>
+                    <div class="feature-card" data-bs-toggle="modal" data-bs-target="#vrVideoModal">
+                        <i class="bi bi-camera-video"></i>
+                        <h4>VR 视频漫游</h4>
+                        <p>上传全景视频，打造动态VR视频漫游场景</p>
+                    </div>
+                    <div class="feature-card" onclick="switchPage('workbench', document.querySelectorAll('.nav-link')[2])">
+                        <i class="bi bi-grid-1x2"></i>
+                        <h4>我的工作台</h4>
+                        <p>管理您的所有VR项目，查看统计数据和进度</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content-card">
+                <h2><i class="bi bi-collection-play" style="color:rgb(28,25,181);margin-right:10px;"></i>热门漫游</h2>
+                <div class="row g-4">
+                    <div class="col-md-4">
+                        <div class="feature-card" style="text-align:left;">
+                            <div style="height:150px;background:linear-gradient(135deg,#667eea,#764ba2);border-radius:8px;margin-bottom:15px;display:flex;align-items:center;justify-content:center;">
+                                <i class="bi bi-image" style="font-size:50px;color:#fff;"></i>
+                            </div>
+                            <h5>城市天际线</h5>
+                            <p style="font-size:13px;">360度全景城市风光体验</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="feature-card" style="text-align:left;">
+                            <div style="height:150px;background:linear-gradient(135deg,#11998e,#38ef7d);border-radius:8px;margin-bottom:15px;display:flex;align-items:center;justify-content:center;">
+                                <i class="bi bi-tree" style="font-size:50px;color:#fff;"></i>
+                            </div>
+                            <h5>森林秘境</h5>
+                            <p style="font-size:13px;">沉浸式森林自然风光漫游</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="feature-card" style="text-align:left;">
+                            <div style="height:150px;background:linear-gradient(135deg,#fc5c7d,#6a82fb);border-radius:8px;margin-bottom:15px;display:flex;align-items:center;justify-content:center;">
+                                <i class="bi bi-building" style="font-size:50px;color:#fff;"></i>
+                            </div>
+                            <h5>博物馆之旅</h5>
+                            <p style="font-size:13px;">虚拟博物馆艺术展览漫游</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 工作台页面 -->
+        <section id="workbench" class="page-section">
+            <div class="topbar">
+                <div class="topbar-title">
+                    <i class="bi bi-grid-1x2" style="color:rgb(28,25,181);margin-right:10px;"></i>
+                    工作台
+                </div>
+                <div class="d-flex align-items-center gap-3">
+                    <div class="topbar-breadcrumb">
+                        <i class="bi bi-house-door"></i> 首页 / 工作台
+                    </div>
+                    <div class="topbar-user" onclick="toggleUserDropdown(event)">
+                        <div class="topbar-user-avatar" id="user-avatar-wb">
+                            <i class="bi bi-person"></i>
+                        </div>
+                        <span class="topbar-user-name" id="current-username-wb">[[${username}]]</span>
+                        <i class="bi bi-chevron-down" id="user-dropdown-arrow-wb"></i>
+                        <div class="user-dropdown" id="user-dropdown-wb">
+                            <button class="user-dropdown-item" onclick="event.stopPropagation(); logoutUser()">
+                                <i class="bi bi-box-arrow-right"></i>
+                                <span>退出登录</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content-card">
+                <h2><i class="bi bi-kanban" style="color:rgb(28,25,181);margin-right:10px;"></i>我的工作台</h2>
+                <p>管理您的所有VR项目，查看创作进度和统计数据。</p>
+
+                <div class="row g-4 mt-3">
+                    <div class="col-md-3">
+                        <div class="workspace-dropdown" id="image-projects-dropdown" onclick="toggleWorkspaceDropdown(event, 'image')">
+                            <div class="workspace-dropdown-header" style="background:linear-gradient(135deg,rgb(28,25,181),#4a47d4);">
+                                <div class="workspace-dropdown-icon">
+                                    <i class="bi bi-images"></i>
+                                </div>
+                                <div class="workspace-dropdown-info">
+                                    <h4 id="image-project-count">0</h4>
+                                    <p>图片漫游项目</p>
+                                </div>
+                                <i class="bi bi-chevron-down workspace-dropdown-arrow" id="image-dropdown-arrow"></i>
+                                <span class="workspace-project-badge" id="image-project-badge">0</span>
+                            </div>
+                            <div class="workspace-dropdown-menu" id="image-projects-menu">
+                                <div class="workspace-dropdown-list" id="image-projects-list">
+                                    <div class="workspace-empty"><i class="bi bi-image"></i>暂无图片漫游项目</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="workspace-dropdown video" id="video-projects-dropdown" onclick="toggleWorkspaceDropdown(event, 'video')">
+                            <div class="workspace-dropdown-header" style="background:linear-gradient(135deg,#27B399,#2ecc71);">
+                                <div class="workspace-dropdown-icon">
+                                    <i class="bi bi-camera-reels"></i>
+                                </div>
+                                <div class="workspace-dropdown-info">
+                                    <h4 id="video-project-count">0</h4>
+                                    <p>视频漫游项目</p>
+                                </div>
+                                <i class="bi bi-chevron-down workspace-dropdown-arrow" id="video-dropdown-arrow"></i>
+                                <span class="workspace-project-badge" id="video-project-badge">0</span>
+                            </div>
+                            <div class="workspace-dropdown-menu" id="video-projects-menu">
+                                <div class="workspace-dropdown-list" id="video-projects-list">
+                                    <div class="workspace-empty"><i class="bi bi-camera-video"></i>暂无视频漫游项目</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="feature-card" style="background:linear-gradient(135deg,#e74c3c,#c0392b);color:#fff;">
+                            <i class="bi bi-eye" style="color:#fff;"></i>
+                            <h4 style="color:#fff;">3.2k</h4>
+                            <p style="color:rgba(255,255,255,0.8);">总浏览量</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="feature-card" style="background:linear-gradient(135deg,#f39c12,#e67e22);color:#fff;">
+                            <i class="bi bi-heart" style="color:#fff;"></i>
+                            <h4 style="color:#fff;">856</h4>
+                            <p style="color:rgba(255,255,255,0.8);">收藏数</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 我的媒体资源页面 -->
+        <section id="media" class="page-section">
+            <div class="topbar">
+                <div class="topbar-title">
+                    <i class="bi bi-folder2-open" style="color:rgb(28,25,181);margin-right:10px;"></i>
+                    我的媒体资源
+                </div>
+                <div class="d-flex align-items-center gap-3">
+                    <div class="topbar-breadcrumb">
+                        <i class="bi bi-house-door"></i> 首页 / 我的媒体资源
+                    </div>
+                    <div class="topbar-user" onclick="toggleUserDropdown(event)">
+                        <div class="topbar-user-avatar" id="user-avatar-media">
+                            <i class="bi bi-person"></i>
+                        </div>
+                        <span class="topbar-user-name" id="current-username-media">[[${username}]]</span>
+                        <i class="bi bi-chevron-down" id="user-dropdown-arrow-media"></i>
+                        <div class="user-dropdown" id="user-dropdown-media">
+                            <button class="user-dropdown-item" onclick="event.stopPropagation(); logoutUser()">
+                                <i class="bi bi-box-arrow-right"></i>
+                                <span>退出登录</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content-card">
+                <h2><i class="bi bi-images" style="color:rgb(28,25,181);margin-right:10px;"></i>媒体资源库</h2>
+                <p>管理您上传的所有全景图片和视频资源，支持预览、编辑和删除操作。</p>
+
+                <div id="media-library-container">
+                    <div class="text-center py-10">
+                        <div class="spinner-border text-primary" role="status" aria-live="polite">
+                            <span class="visually-hidden">加载中...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content-card">
+                <h2><i class="bi bi-pie-chart" style="color:rgb(28,25,181);margin-right:10px;"></i>存储统计</h2>
+                <div class="row g-4">
+                    <div class="col-md-4">
+                        <div class="feature-card" style="text-align:left;display:flex;align-items:center;gap:15px;">
+                            <div style="width:60px;height:60px;background:linear-gradient(135deg,rgb(28,25,181),#4a47d4);border-radius:12px;display:flex;align-items:center;justify-content:center;">
+                                <i class="bi bi-images" style="font-size:28px;color:#fff;margin:0;"></i>
+                            </div>
+                            <div>
+                                <h5 style="margin-bottom:3px;" id="stat-image-count">0 张图片</h5>
+                                <p style="margin:0;font-size:13px;" id="stat-image-size">占用 0 B</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="feature-card" style="text-align:left;display:flex;align-items:center;gap:15px;">
+                            <div style="width:60px;height:60px;background:linear-gradient(135deg,#dc3545,#c82333);border-radius:12px;display:flex;align-items:center;justify-content:center;">
+                                <i class="bi bi-camera-video" style="font-size:28px;color:#fff;margin:0;"></i>
+                            </div>
+                            <div>
+                                <h5 style="margin-bottom:3px;" id="stat-video-count">0 个视频</h5>
+                                <p style="margin:0;font-size:13px;" id="stat-video-size">占用 0 B</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="feature-card" style="text-align:left;display:flex;align-items:center;gap:15px;">
+                            <div style="width:60px;height:60px;background:linear-gradient(135deg,#f39c12,#e67e22);border-radius:12px;display:flex;align-items:center;justify-content:center;">
+                                <i class="bi bi-hdd" style="font-size:28px;color:#fff;margin:0;"></i>
+                            </div>
+                            <div>
+                                <h5 style="margin-bottom:3px;">总存储</h5>
+                                <p style="margin:0;font-size:13px;" id="stat-total-size">0 B / 200 GB</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 目录详情模态框 -->
+    <div class="modal fade" id="folderDetailModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div class="d-flex align-items-center gap-3">
+                        <button type="button" class="btn btn-outline-primary btn-sm" onclick="closeFolderDetail()" aria-label="返回目录列表">
+                            <i class="bi bi-arrow-left"></i>
+                        </button>
+                        <h5 class="modal-title" id="folder-detail-title">目录详情</h5>
+                    </div>
+                    <button type="button" class="btn-close" onclick="closeFolderDetail()" aria-label="关闭"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="folder-detail-grid" class="row g-4">
+                        <div class="col-12 text-center py-10">
+                            <div class="spinner-border text-primary" role="status" aria-live="polite">
+                                <span class="visually-hidden">加载中...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 资源查看器模态框 -->
+    <div class="modal fade" id="mediaViewerModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-fullscreen modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-dark text-white sticky-top z-10">
+                    <div class="d-flex align-items-center gap-3">
+                        <button type="button" class="btn btn-outline-light btn-sm" onclick="goBackFromViewer()" aria-label="返回缩略图">
+                            <i class="bi bi-arrow-left"></i>
+                        </button>
+                        <button type="button" class="btn btn-outline-light btn-sm" onclick="closeViewerAndGoHome()" aria-label="返回目录列表">
+                            <i class="bi bi-house"></i>
+                        </button>
+                        <h5 class="modal-title" id="media-viewer-title">资源查看器</h5>
+                    </div>
+                    <div class="d-flex align-items-center gap-3">
+                        <button type="button" class="btn btn-outline-light btn-sm" id="vr-mode-btn" onclick="toggleVRMode()" aria-label="切换VR模式">
+                            <i class="bi bi-vr"></i>
+                        </button>
+                        <button type="button" class="btn btn-outline-light btn-sm" onclick="downloadCurrentMedia()" aria-label="下载">
+                            <i class="bi bi-download"></i>
+                        </button>
+                        <button type="button" class="btn-close btn-close-white" onclick="closeMediaViewer()" aria-label="关闭"></button>
+                    </div>
+                </div>
+                <div class="modal-body bg-black d-flex align-items-center justify-content-center p-0 overflow-hidden">
+                    <div id="viewer-loading" class="text-white text-center">
+                        <div class="spinner-border text-primary" role="status" aria-live="polite">
+                            <span class="visually-hidden">加载中...</span>
+                        </div>
+                        <p class="mt-3">加载资源中...</p>
+                    </div>
+                    <div id="viewer-content" style="display:none; width:100%; height:100%; position:relative;">
+                        <div id="image-viewer" style="display:none; width:100%; height:100%; overflow:hidden;">
+                            <img id="viewer-image" src="" alt="" class="img-fluid" style="max-width:100%; max-height:100%; transition: transform 0.2s ease-out;" />
+                        </div>
+                        <div id="video-viewer" style="display:none; width:100%; height:100%;">
+                            <video id="viewer-video" controls class="w-100 h-100" style="max-width:100%; max-height:100%;">
+                                <source id="viewer-video-source" src="" type="">
+                            </video>
+                            <div id="video-controls-overlay" class="position-absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-3">
+                                <div class="d-flex align-items-center gap-3">
+                                    <button type="button" class="btn btn-outline-light btn-sm" onclick="toggleVideoPlay()" aria-label="播放/暂停">
+                                        <i class="bi bi-play-fill" id="video-play-icon"></i>
+                                    </button>
+                                    <div class="flex-grow-1">
+                                        <input type="range" id="video-progress" class="form-range" min="0" max="100" value="0" oninput="seekVideo()">
+                                    </div>
+                                    <span class="text-white text-sm" id="video-time">00:00 / 00:00</span>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <button type="button" class="btn btn-outline-light btn-sm" onclick="toggleVideoMute()" aria-label="静音">
+                                            <i class="bi bi-volume-up" id="video-volume-icon"></i>
+                                        </button>
+                                        <input type="range" id="video-volume" class="form-range" min="0" max="100" value="100" style="width:80px" oninput="setVideoVolume()">
+                                    </div>
+                                    <select id="video-speed" class="form-select form-select-sm bg-dark text-white border-white/20" onchange="setVideoSpeed()" aria-label="播放速度">
+                                        <option value="0.5">0.5x</option>
+                                        <option value="0.75">0.75x</option>
+                                        <option value="1" selected>1x</option>
+                                        <option value="1.25">1.25x</option>
+                                        <option value="1.5">1.5x</option>
+                                        <option value="2">2x</option>
+                                    </select>
+                                    <button type="button" class="btn btn-outline-light btn-sm" onclick="toggleVideoFullscreen()" aria-label="全屏">
+                                        <i class="bi bi-fullscreen" id="video-fullscreen-icon"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-outline-light btn-lg position-absolute left-4 top-50 translate-middle-y" onclick="prevMedia()" aria-label="上一张">
+                            <i class="bi bi-chevron-left"></i>
+                        </button>
+                        <button type="button" class="btn btn-outline-light btn-lg position-absolute right-4 top-50 translate-middle-y" onclick="nextMedia()" aria-label="下一张">
+                            <i class="bi bi-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="modal-footer bg-dark text-white">
+                    <div class="d-flex justify-content-between w-100">
+                        <div class="text-muted" id="media-viewer-info"></div>
+                        <div class="text-muted" id="media-viewer-index"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- VR视频漫游模态框 -->
+    <div class="modal fade" id="vrVideoModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-camera-video" style="margin-right:10px;"></i>创建 VR 视频漫游</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">项目名称 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="vr-video-project-name" placeholder="输入项目名称（3-50个字符）">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">选择浏览方式</label>
+                        <div class="vr-browse-dropdown">
+                            <button type="button" class="vr-browse-dropdown-toggle" id="vr-video-browse-toggle" onclick="toggleVrVideoBrowseDropdown(event)">
+                                <span id="vr-video-browse-text">请选择浏览方式</span>
+                                <i class="bi bi-chevron-down"></i>
+                            </button>
+                            <div class="vr-browse-dropdown-menu" id="vr-video-browse-menu">
+                                <div class="vr-browse-dropdown-item" onclick="selectVrVideoBrowseMode('library')">
+                                    <i class="bi bi-folder-open"></i>
+                                    <span>我的资源</span>
+                                </div>
+                                <div class="vr-browse-dropdown-item" onclick="selectVrVideoBrowseMode('local')">
+                                    <i class="bi bi-upload"></i>
+                                    <span>在本地上传窗口选择视频</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="vr-video-selected-info" class="mb-3" style="display:none;">
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle"></i> 已选择 <span id="vr-video-selected-count">0</span> 个视频
+                        </div>
+                    </div>
+                    <div class="d-grid">
+                        <button type="button" class="btn btn-primary-custom" onclick="createVrVideoPanorama()" style="background:linear-gradient(135deg,#27B399,#2ecc71);">
+                            <i class="bi bi-check-lg" style="margin-right:8px;"></i>开始创建
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- VR视频资源选择弹窗 -->
+    <div class="modal fade" id="vrVideoResourceModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-folder-open" style="margin-right:10px;color:#27B399;"></i>选择VR视频资源</h5>
+                    <button type="button" class="btn-close" onclick="closeVrVideoResourceModal()" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" style="padding:0;">
+                    <div class="resource-modal-container">
+                        <div class="resource-sidebar">
+                            <div class="resource-sidebar-header">
+                                <i class="bi bi-folder-tree"></i>
+                                <span>文件夹</span>
+                            </div>
+                            <div class="resource-sidebar-content" id="vr-video-folder-tree">
+                                <div class="resource-loading">
+                                    <div class="spinner-border text-primary" role="status">
+                                        <span class="visually-hidden">加载中...</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="resource-main">
+                            <div class="resource-main-header">
+                                <div class="resource-breadcrumb" id="vr-video-breadcrumb">
+                                    <i class="bi bi-house"></i>
+                                    <span>我的资源库</span>
+                                </div>
+                                <div class="resource-actions">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" id="vr-video-select-all-btn" onclick="toggleVrVideoSelectAll()">
+                                        <i class="bi bi-check-square"></i> <span id="vr-video-select-all-text">全选</span>
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="confirmVrVideoSelection()">
+                                        <i class="bi bi-check"></i> 确认选择
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="resource-main-content" id="vr-video-image-grid">
+                                <div class="resource-empty">
+                                    <i class="bi bi-camera-video" style="font-size:48px;color:#ccc;"></i>
+                                    <p>请选择左侧文件夹查看视频</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeVrVideoResourceModal()">取消</button>
+                    <button type="button" class="btn btn-primary-custom" onclick="confirmVrVideoSelection()">确认选择</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 资源选择窗口 -->
+    <div class="modal fade" id="vrImageResourceModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-folder-open" style="margin-right:10px;color:rgb(28,25,181);"></i>选择VR图片资源</h5>
+                    <button type="button" class="btn-close" onclick="closeVrImageResourceModal()" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" style="padding:0;">
+                    <div class="resource-modal-container">
+                        <div class="resource-sidebar">
+                            <div class="resource-sidebar-header">
+                                <i class="bi bi-folder-tree"></i>
+                                <span>文件夹</span>
+                            </div>
+                            <div class="resource-sidebar-content" id="resource-folder-tree">
+                                <div class="resource-loading">
+                                    <div class="spinner-border text-primary" role="status">
+                                        <span class="visually-hidden">加载中...</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="resource-main">
+                            <div class="resource-main-header">
+                                <div class="resource-breadcrumb" id="resource-breadcrumb">
+                                    <i class="bi bi-house"></i>
+                                    <span>我的资源库</span>
+                                </div>
+                                <div class="resource-actions">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" id="vr-image-select-all-btn" onclick="toggleVrImageSelectAll()">
+                                        <i class="bi bi-check-square"></i> <span id="vr-image-select-all-text">全选</span>
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="confirmVrImageSelection()">
+                                        <i class="bi bi-check"></i> 确认选择
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="resource-main-content" id="resource-image-grid">
+                                <div class="resource-empty">
+                                    <i class="bi bi-images" style="font-size:48px;color:#ccc;"></i>
+                                    <p>请选择左侧文件夹查看图片</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeVrImageResourceModal()">取消</button>
+                    <button type="button" class="btn btn-primary-custom" onclick="confirmVrImageSelection()">确认选择</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // 下拉菜单展开/收起
+        function toggleSubmenu(btn) {
+            const submenu = btn.nextElementSibling;
+            const isCollapsed = btn.classList.contains('collapsed');
+
+            if (isCollapsed) {
+                btn.classList.remove('collapsed');
+                submenu.classList.add('show');
+            } else {
+                btn.classList.add('collapsed');
+                submenu.classList.remove('show');
+            }
+        }
+
+        // 用户下拉菜单功能
+        function toggleUserDropdown(event) {
+            const userSection = event.currentTarget;
+            const dropdown = userSection.querySelector('.user-dropdown');
+            const arrow = userSection.querySelector('.bi-chevron-down');
+            
+            closeAllUserDropdowns();
+            
+            dropdown.classList.toggle('show');
+            if (dropdown.classList.contains('show')) {
+                arrow.style.transform = 'rotate(180deg)';
+            } else {
+                arrow.style.transform = 'rotate(0deg)';
+            }
+        }
+
+        function closeAllUserDropdowns() {
+            document.querySelectorAll('.user-dropdown').forEach(dropdown => {
+                dropdown.classList.remove('show');
+            });
+            document.querySelectorAll('.topbar-user .bi-chevron-down').forEach(arrow => {
+                arrow.style.transform = 'rotate(0deg)';
+            });
+        }
+
+        function closeUserDropdown() {
+            closeAllUserDropdowns();
+        }
+
+        let userProjectsData = null;
+        let projectsDataLoaded = false;
+
+        function loadUserProjects() {
+            if (projectsDataLoaded && userProjectsData) {
+                return Promise.resolve(userProjectsData);
+            }
+            
+            return fetch('/api/portfolio/user-projects', {
+                method: 'GET',
+                credentials: 'include'
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    userProjectsData = result.data;
+                    projectsDataLoaded = true;
+                    return result.data;
+                } else {
+                    throw new Error(result.message || '获取项目列表失败');
+                }
+            })
+            .catch(error => {
+                console.error('加载用户项目失败:', error);
+                return null;
+            });
+        }
+
+        function toggleWorkspaceDropdown(event, type) {
+            event.stopPropagation();
+            
+            const dropdown = event.currentTarget;
+            const isOpen = dropdown.classList.contains('open');
+            
+            closeAllWorkspaceDropdowns();
+            
+            if (!isOpen) {
+                dropdown.classList.add('open');
+                loadWorkspaceProjects(type);
+            }
+        }
+
+        function loadWorkspaceProjects(type) {
+            const apiUrl = type === 'image' ? '/api/upload/vr-projects' : '/api/upload/vr-video-projects';
+            
+            fetch(apiUrl, {
+                method: 'GET',
+                credentials: 'include'
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (!result.success) {
+                    throw new Error(result.message || '获取项目列表失败');
+                }
+                
+                const projects = result.data || [];
+                const count = result.count || 0;
+                
+                const countEl = document.getElementById(type + '-project-count');
+                const badgeEl = document.getElementById(type + '-project-badge');
+                const listEl = document.getElementById(type + '-projects-list');
+                
+                if (countEl) {
+                    animateCount(countEl, parseInt(countEl.textContent) || 0, count, 500);
+                }
+                
+                if (badgeEl) {
+                    badgeEl.textContent = count;
+                    badgeEl.style.display = count > 0 ? 'flex' : 'none';
+                }
+                
+                if (listEl) {
+                    if (projects && projects.length > 0) {
+                        listEl.innerHTML = projects.map(project => {
+                            const iconClass = type === 'image' ? 'bi-image' : 'bi-camera-video';
+                            const editLabel = type === 'image' ? '修改' : '修改';
+                            // 图片漫游项目"修改"按钮跳转到Edit页面（/Edit），
+                            // 与生成VR图片漫游时的Edit页面保持完全一致（表单字段、预览区域、操作按钮、视觉风格），
+                            // Edit页面保存后会自动跳转到Eidit页面进行高级编辑。
+                            const editUrl = type === 'image'
+                                ? '/Edit?tour=' + encodeURIComponent(project.url) + '&title=' + encodeURIComponent(project.name)
+                                : '/Eidit?tour=' + encodeURIComponent(project.url);
+                            // 漫游名统一为黑色，按钮文字白色由CSS类控制
+                            const nameColor = '#333';
+                            return `
+                            <div class="workspace-dropdown-item" title="${project.name}">
+                                <i class="bi ${iconClass}"></i>
+                                <a href="${project.url}" target="_blank" class="workspace-project-name" onclick="event.stopPropagation();" title="${project.name}">${project.name}</a>
+                                <a class="workspace-edit-btn" href="${editUrl}" onclick="event.stopPropagation();" title="编辑此漫游项目">
+                                    <i class="bi bi-pencil-square"></i>
+                                    <span>${editLabel}</span>
+                                </a>
+                            </div>`;
+                        }).join('');
+                    } else {
+                        listEl.innerHTML = `<div class="workspace-empty"><i class="bi ${type === 'image' ? 'bi-image' : 'bi-camera-video'}"></i>暂无${type === 'image' ? '图片' : '视频'}漫游项目</div>`;
+                    }
+                }
+            })
+            .catch(error => {
+                console.error('加载' + (type === 'image' ? '图片' : '视频') + '漫游项目失败:', error);
+                
+                const listEl = document.getElementById(type + '-projects-list');
+                if (listEl) {
+                    listEl.innerHTML = `<div class="workspace-empty"><i class="bi bi-exclamation-triangle"></i>加载失败</div>`;
+                }
+            });
+        }
+
+        function animateCount(element, start, end, duration) {
+            if (start === end) {
+                element.textContent = end;
+                return;
+            }
+            const range = end - start;
+            const stepTime = Math.abs(Math.floor(duration / range));
+            let startTime = new Date().getTime();
+            let endTime = startTime + duration;
+            
+            function run() {
+                let now = new Date().getTime();
+                let remaining = Math.max((endTime - now) / duration, 0);
+                let value = Math.round(end - (remaining * range));
+                element.textContent = value;
+                if (value !== end) {
+                    requestAnimationFrame(run);
+                }
+            }
+            run();
+        }
+
+        function closeAllWorkspaceDropdowns() {
+            document.querySelectorAll('.workspace-dropdown').forEach(dropdown => {
+                dropdown.classList.remove('open');
+            });
+            document.querySelectorAll('.workspace-dropdown-item').forEach(item => {
+                item.classList.remove('selected');
+            });
+        }
+
+        function selectProject(id, category, element) {
+            document.querySelectorAll('.workspace-dropdown-item').forEach(item => {
+                item.classList.remove('selected');
+            });
+            
+            if (element) {
+                element.classList.add('selected');
+            }
+            
+            setTimeout(() => {
+                closeAllWorkspaceDropdowns();
+            }, 200);
+        }
+
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.workspace-dropdown')) {
+                closeAllWorkspaceDropdowns();
+            }
+        });
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeAllWorkspaceDropdowns();
+            }
+        });
+
+        // VR图片漫游相关变量
+        let vrImageBrowseMode = null;
+        let vrImageSelectedFiles = [];
+        let vrImageFolderTreeData = null;
+        let vrImageCurrentFolderPath = '';
+
+        // 切换浏览方式下拉菜单
+        function toggleVrImageBrowseDropdown(event) {
+            event.stopPropagation();
+            const menu = document.getElementById('vr-image-browse-menu');
+            menu.classList.toggle('show');
+        }
+
+        // 选择浏览模式
+        function selectVrImageBrowseMode(mode) {
+            vrImageBrowseMode = mode;
+            const menu = document.getElementById('vr-image-browse-menu');
+            const text = document.getElementById('vr-image-browse-text');
+            const toggle = document.getElementById('vr-image-browse-toggle');
+            const localUpload = document.getElementById('vr-image-local-upload');
+            const selectedInfo = document.getElementById('vr-image-selected-info');
+            
+            menu.classList.remove('show');
+            
+            if (mode === 'library') {
+                text.textContent = '我的资源';
+                toggle.style.borderColor = 'rgb(28,25,181)';
+                localUpload.style.display = 'none';
+                openVrImageResourceModal();
+            } else {
+                text.textContent = '在本地上传窗口选择图片';
+                toggle.style.borderColor = '#ced4da';
+                localUpload.style.display = 'block';
+                selectedInfo.style.display = 'none';
+                vrImageSelectedFiles = [];
+            }
+        }
+
+        // 打开资源选择窗口
+        function openVrImageResourceModal() {
+            const modal = new bootstrap.Modal(document.getElementById('vrImageResourceModal'));
+            modal.show();
+            loadVrImageFolderTree();
+        }
+
+        // 关闭资源选择窗口
+        function closeVrImageResourceModal() {
+            const modal = bootstrap.Modal.getInstance(document.getElementById('vrImageResourceModal'));
+            if (modal) modal.hide();
+        }
+
+        // 加载文件夹树
+        function loadVrImageFolderTree() {
+            const treeContainer = document.getElementById('resource-folder-tree');
+            treeContainer.innerHTML = `
+                <div class="resource-loading">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">加载中...</span>
+                    </div>
+                </div>
+            `;
+
+            fetch('/api/upload/vrimage-folder-tree', {
+                method: 'GET',
+                credentials: 'include'
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success && result.data) {
+                    vrImageFolderTreeData = result.data;
+                    renderFolderTree(result.data, treeContainer);
+                } else {
+                    treeContainer.innerHTML = '<div class="resource-empty" style="padding:20px;"><p>加载失败，请稍后重试</p></div>';
+                }
+            })
+            .catch(error => {
+                console.error('加载文件夹树失败:', error);
+                treeContainer.innerHTML = '<div class="resource-empty" style="padding:20px;"><p>加载失败，请稍后重试</p></div>';
+            });
+        }
+
+        // 渲染文件夹树
+        function renderFolderTree(folders, container, depth = 0) {
+            if (!folders || folders.length === 0) {
+                container.innerHTML = '<div class="resource-empty" style="padding:20px;"><p>暂无文件夹</p></div>';
+                return;
+            }
+
+            const ul = document.createElement('ul');
+            ul.className = 'resource-folder-list';
+            ul.style.listStyle = 'none';
+            ul.style.padding = '0';
+            ul.style.margin = '0';
+
+            folders.forEach(folder => {
+                const li = document.createElement('li');
+                li.className = `resource-folder-item depth-${depth}`;
+                
+                const hasChildren = folder.children && folder.children.length > 0;
+                
+                if (depth < 2) {
+                    if (hasChildren) {
+                        li.classList.add('has-children', 'expanded');
+                    }
+                } else if (depth === 2) {
+                    if (hasChildren) {
+                        li.classList.add('has-children');
+                    }
+                }
+
+                const username = document.getElementById('current-username')?.textContent || '';
+                const folderUrl = `/VRimage/${encodeURIComponent(username)}/${encodeURIComponent(folder.path)}`;
+                
+                li.innerHTML = `
+                    <i class="bi bi-chevron-right"></i>
+                    <i class="bi bi-folder"></i>
+                    <a href="${folderUrl}" class="resource-folder-link" target="_blank">${folder.name}</a>
+                `;
+                li.setAttribute('data-title', folder.name);
+
+                li.onclick = function(e) {
+                    e.stopPropagation();
+                    
+                    if (e.target.classList.contains('resource-folder-link')) {
+                        return;
+                    }
+                    
+                    document.querySelectorAll('.resource-folder-item').forEach(item => {
+                        item.classList.remove('active');
+                    });
+                    li.classList.add('active');
+
+                    if (depth < 2 && hasChildren) {
+                        li.classList.toggle('expanded');
+                        const childrenContainer = li.querySelector('.resource-folder-children');
+                        if (childrenContainer) {
+                            childrenContainer.classList.toggle('show');
+                        }
+                    }
+
+                    vrImageCurrentFolderPath = folder.path;
+                    updateResourceBreadcrumb(folder.path);
+                    loadFolderImages(folder.path);
+                };
+
+                if (hasChildren) {
+                    const childrenContainer = document.createElement('div');
+                    childrenContainer.className = 'resource-folder-children';
+                    if (depth < 2) {
+                        childrenContainer.classList.add('show');
+                    }
+                    if (depth < 2) {
+                        renderFolderTree(folder.children, childrenContainer, depth + 1);
+                    }
+                    li.appendChild(childrenContainer);
+                }
+
+                ul.appendChild(li);
+            });
+
+            container.innerHTML = '';
+            container.appendChild(ul);
+
+            if (folders.length > 0) {
+                let targetFolder = folders[0];
+                while (targetFolder.children && targetFolder.children.length > 0) {
+                    targetFolder = targetFolder.children[0];
+                }
+                targetFolder.path && loadFolderImages(targetFolder.path);
+            }
+        }
+
+        // 更新面包屑
+        function updateResourceBreadcrumb(path) {
+            const breadcrumb = document.getElementById('resource-breadcrumb');
+            if (!path) {
+                breadcrumb.innerHTML = '<i class="bi bi-house"></i><span>我的资源库</span>';
+                return;
+            }
+
+            const parts = path.split('/').filter(p => p);
+            let html = '<i class="bi bi-house"></i><span>我的资源库</span>';
+            
+            parts.forEach((part, index) => {
+                html += `<i class="bi bi-chevron-right" style="margin:0 5px;color:#ccc;"></i><span>${part}</span>`;
+            });
+
+            breadcrumb.innerHTML = html;
+        }
+
+        // 加载文件夹图片
+        function loadFolderImages(folderPath) {
+            const gridContainer = document.getElementById('resource-image-grid');
+            gridContainer.innerHTML = `
+                <div class="resource-loading">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">加载中...</span>
+                    </div>
+                </div>
+            `;
+
+            fetch('/api/upload/vrimage-folder-images?folder=' + encodeURIComponent(folderPath), {
+                method: 'GET',
+                credentials: 'include'
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success && result.data && result.data.length > 0) {
+                    renderImageGrid(result.data, gridContainer);
+                } else {
+                    gridContainer.innerHTML = `
+                        <div class="resource-empty">
+                            <i class="bi bi-images" style="font-size:48px;color:#ccc;"></i>
+                            <p>该文件夹暂无图片</p>
+                        </div>
+                    `;
+                }
+            })
+            .catch(error => {
+                console.error('加载图片失败:', error);
+                gridContainer.innerHTML = `
+                    <div class="resource-empty">
+                        <i class="bi bi-images" style="font-size:48px;color:#ccc;"></i>
+                        <p>加载图片失败</p>
+                    </div>
+                `;
+            });
+        }
+
+        let imageLazyObserver = null;
+        let imageVirtualScrollState = {
+            images: [],
+            container: null,
+            grid: null,
+            itemHeight: 0,
+            visibleCount: 0,
+            startIndex: 0,
+            lastScrollTime: 0
+        };
+
+        function initImageLazyObserver() {
+            if (imageLazyObserver) return;
+            
+            imageLazyObserver = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        const img = entry.target;
+                        const src = img.dataset.src;
+                        if (src && !img.src) {
+                            img.src = src;
+                        }
+                        imageLazyObserver.unobserve(img);
+                    }
+                });
+            }, {
+                rootMargin: '100px',
+                threshold: 0.1
+            });
+        }
+
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+
+        function throttle(func, limit) {
+            let inThrottle;
+            return function executedFunction(...args) {
+                if (!inThrottle) {
+                    func(...args);
+                    inThrottle = true;
+                    setTimeout(() => inThrottle = false, limit);
+                }
+            };
+        }
+
+        let vrImageCurrentImages = [];
+
+        function renderImageGrid(images, container) {
+            container.innerHTML = '';
+            vrImageCurrentImages = images;
+            
+            const grid = document.createElement('div');
+            grid.className = 'resource-image-grid';
+
+            const fragment = document.createDocumentFragment();
+
+            images.forEach((image, index) => {
+                const item = document.createElement('div');
+                item.className = 'resource-image-item';
+                item.dataset.index = index;
+                item.dataset.url = image.url;
+                item.dataset.name = image.name;
+
+                const isSelected = vrImageSelectedFiles.some(f => f.url === image.url);
+                if (isSelected) {
+                    item.classList.add('selected');
+                }
+
+                const loadingIndicator = document.createElement('div');
+                loadingIndicator.className = 'resource-image-loading';
+                loadingIndicator.innerHTML = '<div class="spinner-border spinner-border-sm text-primary"></div>';
+                item.appendChild(loadingIndicator);
+
+                const thumb = document.createElement('img');
+                thumb.className = 'resource-image-thumb';
+                thumb.dataset.src = image.thumbnailUrl || image.url;
+                thumb.dataset.index = index;
+                thumb.alt = image.name;
+                
+                thumb.onload = function() {
+                    requestAnimationFrame(() => {
+                        loadingIndicator.style.display = 'none';
+                        thumb.classList.add('loaded');
+                    });
+                    preloadAdjacentImages(index, images);
+                };
+                
+                thumb.onerror = function() {
+                    requestAnimationFrame(() => {
+                        loadingIndicator.style.display = 'none';
+                        
+                        if (image.thumbnailUrl && !thumb.src.includes(image.url)) {
+                            thumb.src = image.url;
+                            thumb.onload = function() {
+                                thumb.classList.add('loaded');
+                            };
+                            thumb.onerror = function() {
+                                thumb.style.display = 'none';
+                                const placeholder = document.createElement('div');
+                                placeholder.className = 'resource-image-placeholder';
+                                placeholder.innerHTML = '<i class="bi bi-image"></i>';
+                                item.appendChild(placeholder);
+                            };
+                        } else {
+                            thumb.style.display = 'none';
+                            const placeholder = document.createElement('div');
+                            placeholder.className = 'resource-image-placeholder';
+                            placeholder.innerHTML = '<i class="bi bi-image"></i>';
+                            item.appendChild(placeholder);
+                        }
+                    });
+                };
+
+                item.appendChild(thumb);
+                fragment.appendChild(item);
+            });
+
+            grid.appendChild(fragment);
+            container.appendChild(grid);
+
+            initImageLazyObserver();
+            
+            const lazyImages = grid.querySelectorAll('img[data-src]');
+            lazyImages.forEach(img => imageLazyObserver.observe(img));
+
+            grid.addEventListener('click', function(e) {
+                const item = e.target.closest('.resource-image-item');
+                if (item) {
+                    const index = parseInt(item.dataset.index);
+                    const image = images[index];
+                    toggleImageSelection(image, item);
+                }
+            });
+
+            updateSelectAllButton();
+        }
+
+        let preloadQueue = [];
+        let preloadActive = false;
+        let preloadedUrls = new Set();
+
+        function preloadAdjacentImages(currentIndex, images) {
+            const preloadCount = 3;
+            for (let i = 1; i <= preloadCount; i++) {
+                const nextIndex = currentIndex + i;
+                const prevIndex = currentIndex - i;
+                
+                const nextImg = images[nextIndex];
+                const prevImg = images[prevIndex];
+                
+                if (nextImg && !preloadedUrls.has(nextImg.url)) {
+                    preloadQueue.push(nextImg);
+                    preloadedUrls.add(nextImg.url);
+                }
+                if (prevImg && !preloadedUrls.has(prevImg.url)) {
+                    preloadQueue.push(prevImg);
+                    preloadedUrls.add(prevImg.url);
+                }
+            }
+            
+            if (!preloadActive) {
+                processPreloadQueue();
+            }
+        }
+
+        function processPreloadQueue() {
+            preloadActive = true;
+            
+            function loadNext() {
+                if (preloadQueue.length === 0) {
+                    preloadActive = false;
+                    return;
+                }
+                
+                const image = preloadQueue.shift();
+                const img = new Image();
+                img.src = image.thumbnailUrl || image.url;
+                img.onload = loadNext;
+                img.onerror = loadNext;
+            }
+            
+            loadNext();
+        }
+
+        // 切换图片选择
+        function toggleImageSelection(image, element) {
+            const index = vrImageSelectedFiles.findIndex(f => f.url === image.url);
+            
+            if (index > -1) {
+                vrImageSelectedFiles.splice(index, 1);
+                element.classList.remove('selected');
+            } else {
+                vrImageSelectedFiles.push({
+                    name: image.name,
+                    url: image.url,
+                    path: image.path
+                });
+                element.classList.add('selected');
+            }
+
+            updateSelectedCount();
+        }
+
+        // 更新选择数量
+        function updateSelectedCount() {
+            const countEl = document.getElementById('vr-image-selected-count');
+            const infoEl = document.getElementById('vr-image-selected-info');
+            const selectionHint = document.getElementById('vr-image-selection-hint');
+            
+            if (countEl) {
+                countEl.textContent = vrImageSelectedFiles.length;
+            }
+            
+            if (infoEl) {
+                infoEl.style.display = vrImageSelectedFiles.length > 0 ? 'block' : 'none';
+            }
+            
+            if (selectionHint) {
+                selectionHint.classList.add('d-none');
+            }
+            
+            updateSelectAllButton();
+        }
+
+        // 更新全选按钮状态
+        function updateSelectAllButton() {
+            const btn = document.getElementById('vr-image-select-all-btn');
+            const text = document.getElementById('vr-image-select-all-text');
+            
+            if (!btn || !text || vrImageCurrentImages.length === 0) return;
+            
+            const allSelected = vrImageCurrentImages.length > 0 && 
+                               vrImageCurrentImages.every(img => vrImageSelectedFiles.some(f => f.url === img.url));
+            
+            if (allSelected) {
+                text.textContent = '取消全选';
+                btn.classList.add('btn-primary');
+                btn.classList.remove('btn-outline-secondary');
+            } else {
+                text.textContent = '全选';
+                btn.classList.remove('btn-primary');
+                btn.classList.add('btn-outline-secondary');
+            }
+        }
+
+        // 切换全选/取消全选
+        function toggleVrImageSelectAll() {
+            if (vrImageCurrentImages.length === 0) return;
+            
+            const gridContainer = document.getElementById('resource-image-grid');
+            if (!gridContainer) return;
+            
+            const allSelected = vrImageCurrentImages.every(img => vrImageSelectedFiles.some(f => f.url === img.url));
+            
+            if (allSelected) {
+                const urlsToRemove = new Set(vrImageCurrentImages.map(img => img.url));
+                vrImageSelectedFiles = vrImageSelectedFiles.filter(f => !urlsToRemove.has(f.url));
+                
+                gridContainer.querySelectorAll('.resource-image-item').forEach(item => {
+                    const itemUrl = item.dataset.url;
+                    if (urlsToRemove.has(itemUrl)) {
+                        item.classList.remove('selected');
+                    }
+                });
+            } else {
+                vrImageCurrentImages.forEach(img => {
+                    if (!vrImageSelectedFiles.some(f => f.url === img.url)) {
+                        vrImageSelectedFiles.push({
+                            name: img.name,
+                            url: img.url,
+                            path: img.path
+                        });
+                    }
+                });
+                
+                gridContainer.querySelectorAll('.resource-image-item').forEach(item => {
+                    item.classList.add('selected');
+                });
+            }
+            
+            updateSelectedCount();
+        }
+
+        // 清除选择
+        function clearVrImageSelection() {
+            vrImageSelectedFiles = [];
+            updateSelectedCount();
+            
+            document.querySelectorAll('.resource-image-item').forEach(item => {
+                item.classList.remove('selected');
+            });
+            
+            const selectionHint = document.getElementById('vr-image-selection-hint');
+            if (selectionHint) {
+                selectionHint.classList.add('d-none');
+            }
+        }
+
+        // 确认选择
+        function confirmVrImageSelection() {
+            if (vrImageSelectedFiles.length === 0) {
+                const modalBody = document.querySelector('#vrImageResourceModal .modal-body');
+                let hint = modalBody.querySelector('.selection-hint');
+                if (!hint) {
+                    hint = document.createElement('div');
+                    hint.className = 'selection-hint alert alert-warning alert-dismissible fade show mt-3';
+                    hint.innerHTML = '<i class="bi bi-exclamation-triangle" style="margin-right:8px;"></i>请先选择至少一张VR图片<button type="button" class="btn-close" data-bs-dismiss="alert"></button>';
+                    modalBody.appendChild(hint);
+                } else {
+                    hint.classList.remove('d-none');
+                }
+                return;
+            }
+
+            updateSelectedCount();
+            closeVrImageResourceModal();
+        }
+
+        // 创建VR图片漫游
+        function createVrImagePanorama() {
+            let isValid = true;
+            
+            const projectName = document.getElementById('vr-image-project-name').value.trim();
+            const projectNameInput = document.getElementById('vr-image-project-name');
+            const projectNameError = document.getElementById('vr-image-project-name-error');
+            const browseToggle = document.getElementById('vr-image-browse-toggle');
+            const browseError = document.getElementById('vr-image-browse-error');
+            const selectionHint = document.getElementById('vr-image-selection-hint');
+            const selectionHintText = document.getElementById('vr-image-selection-hint-text');
+
+            projectNameInput.classList.remove('is-invalid');
+            projectNameError.textContent = '';
+            browseToggle.classList.remove('is-invalid');
+            browseError.style.display = 'none';
+            selectionHint.classList.add('d-none');
+
+            if (!projectName) {
+                projectNameInput.classList.add('is-invalid');
+                projectNameError.textContent = '请输入项目名称';
+                isValid = false;
+            } else if (projectName.length < 3) {
+                projectNameInput.classList.add('is-invalid');
+                projectNameError.textContent = '项目名称不能少于3个字符';
+                isValid = false;
+            } else if (projectName.length > 50) {
+                projectNameInput.classList.add('is-invalid');
+                projectNameError.textContent = '项目名称不能超过50个字符';
+                isValid = false;
+            } else if (!/^[a-zA-Z0-9_\u4e00-\u9fa5]+$/.test(projectName)) {
+                projectNameInput.classList.add('is-invalid');
+                projectNameError.textContent = '项目名称仅支持字母、数字、下划线及中文';
+                isValid = false;
+            }
+
+            if (!vrImageBrowseMode) {
+                browseToggle.classList.add('is-invalid');
+                browseError.textContent = '请选择浏览方式';
+                browseError.style.display = 'block';
+                isValid = false;
+            }
+
+            let filesToUpload = [];
+            
+            if (vrImageBrowseMode === 'library') {
+                if (vrImageSelectedFiles.length === 0) {
+                    selectionHintText.textContent = '请先在资源库中选择至少一张VR图片';
+                    selectionHint.classList.remove('d-none');
+                    isValid = false;
+                } else {
+                    filesToUpload = vrImageSelectedFiles;
+                }
+            } else if (vrImageBrowseMode === 'local') {
+                const fileInput = document.getElementById('vr-image-local-file');
+                if (!fileInput.files || fileInput.files.length === 0) {
+                    selectionHintText.textContent = '请点击上传按钮选择本地VR图片文件';
+                    selectionHint.classList.remove('d-none');
+                    isValid = false;
+                } else {
+                    for (let i = 0; i < fileInput.files.length; i++) {
+                        filesToUpload.push({
+                            name: fileInput.files[i].name,
+                            file: fileInput.files[i]
+                        });
+                    }
+                }
+            }
+
+            if (!isValid) {
+                const firstInvalid = document.querySelector('.is-invalid');
+                if (firstInvalid) {
+                    firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+                return;
+            }
+
+            showCreateProgress();
+
+            const formData = new FormData();
+            formData.append('projectName', projectName);
+            formData.append('folderPath', vrImageCurrentFolderPath);
+            formData.append('mode', vrImageBrowseMode);
+
+            if (vrImageBrowseMode === 'library') {
+                filesToUpload.forEach((file) => {
+                    formData.append('fileUrls[]', file.url);
+                    formData.append('filePaths[]', file.path || '');
+                });
+            } else {
+                filesToUpload.forEach(file => {
+                    formData.append('files', file.file);
+                });
+            }
+
+            fetch('/api/upload/create-vr-image-panorama', {
+                method: 'POST',
+                credentials: 'include',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(result => {
+                hideCreateProgress();
+                
+                if (result.success) {
+                    const successAlert = document.createElement('div');
+                    successAlert.className = 'alert alert-success alert-dismissible fade show mb-3';
+                    successAlert.innerHTML = '<i class="bi bi-check-circle" style="margin-right:8px;"></i>漫游项目创建成功！正在跳转至漫游页面...<button type="button" class="btn-close" data-bs-dismiss="alert"></button>';
+                    document.querySelector('#vrImageModal .modal-body').insertBefore(successAlert, document.querySelector('#vrImageModal .modal-body div:first-child'));
+                    
+                    clearVrImageSelection();
+                    document.getElementById('vr-image-project-name').value = '';
+                    vrImageBrowseMode = null;
+                    document.getElementById('vr-image-browse-text').textContent = '请选择浏览方式';
+                    document.getElementById('vr-image-browse-toggle').style.borderColor = '#ced4da';
+                    document.getElementById('vr-image-local-upload').style.display = 'none';
+                    
+                    loadUserProjects();
+                    refreshRoamspaceProjects();
+                    
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('vrImageModal'));
+                    if (modal) modal.hide();
+                    
+                    if (result.data && result.data.url) {
+                        setTimeout(() => {
+                            window.location.href = result.data.url;
+                        }, 800);
+                    }
+                } else {
+                    const errorAlert = document.createElement('div');
+                    errorAlert.className = 'alert alert-danger alert-dismissible fade show mb-3';
+                    errorAlert.innerHTML = '<i class="bi bi-exclamation-circle" style="margin-right:8px;"></i>创建失败：' + (result.message || '未知错误') + '<button type="button" class="btn-close" data-bs-dismiss="alert"></button>';
+                    document.querySelector('#vrImageModal .modal-body').insertBefore(errorAlert, document.querySelector('#vrImageModal .modal-body div:first-child'));
+                }
+            })
+            .catch(error => {
+                hideCreateProgress();
+                console.error('创建漫游失败:', error);
+                const errorAlert = document.createElement('div');
+                errorAlert.className = 'alert alert-danger alert-dismissible fade show mb-3';
+                errorAlert.innerHTML = '<i class="bi bi-exclamation-circle" style="margin-right:8px;"></i>创建失败，请检查网络连接或稍后重试<button type="button" class="btn-close" data-bs-dismiss="alert"></button>';
+                document.querySelector('#vrImageModal .modal-body').insertBefore(errorAlert, document.querySelector('#vrImageModal .modal-body div:first-child'));
+            });
+        }
+
+        // 显示创建进度
+        function showCreateProgress() {
+            document.getElementById('vr-image-create-btn').style.display = 'none';
+            document.getElementById('vr-image-create-progress').style.display = 'block';
+            
+            const progressBar = document.querySelector('#vr-image-create-progress .progress-bar');
+            const progressText = document.getElementById('vr-image-progress-text');
+            
+            progressBar.style.width = '30%';
+            progressBar.setAttribute('aria-valuenow', '30');
+            progressText.textContent = '正在准备文件...';
+
+            setTimeout(() => {
+                progressBar.style.width = '60%';
+                progressBar.setAttribute('aria-valuenow', '60');
+                progressText.textContent = '正在生成漫游项目...';
+            }, 500);
+
+            setTimeout(() => {
+                progressBar.style.width = '90%';
+                progressBar.setAttribute('aria-valuenow', '90');
+                progressText.textContent = '正在保存文件...';
+            }, 1000);
+        }
+
+        // 隐藏创建进度
+        function hideCreateProgress() {
+            document.getElementById('vr-image-create-btn').style.display = 'block';
+            document.getElementById('vr-image-create-progress').style.display = 'none';
+            
+            const progressBar = document.querySelector('#vr-image-create-progress .progress-bar');
+            progressBar.style.width = '0%';
+            progressBar.setAttribute('aria-valuenow', '0');
+        }
+
+        // VR视频漫游相关变量
+        let vrVideoBrowseMode = null;
+        let vrVideoSelectedFiles = [];
+        let vrVideoFolderTreeData = null;
+        let vrVideoCurrentFolderPath = '';
+
+        function toggleVrVideoBrowseDropdown(event) {
+            event.stopPropagation();
+            const menu = document.getElementById('vr-video-browse-menu');
+            menu.classList.toggle('show');
+        }
+
+        function selectVrVideoBrowseMode(mode) {
+            vrVideoBrowseMode = mode;
+            const menu = document.getElementById('vr-video-browse-menu');
+            const text = document.getElementById('vr-video-browse-text');
+            const toggle = document.getElementById('vr-video-browse-toggle');
+            
+            menu.classList.remove('show');
+            
+            if (mode === 'library') {
+                text.textContent = '我的资源';
+                toggle.style.borderColor = '#27B399';
+                openVrVideoResourceModal();
+            } else {
+                text.textContent = '在本地上传窗口选择视频';
+                toggle.style.borderColor = '#ced4da';
+            }
+        }
+
+        function openVrVideoResourceModal() {
+            const modal = new bootstrap.Modal(document.getElementById('vrVideoResourceModal'));
+            modal.show();
+            
+            if (!vrVideoFolderTreeData) {
+                loadVrVideoFolderTree();
+            } else {
+                renderVrVideoFolderTree(vrVideoFolderTreeData, document.getElementById('vr-video-folder-tree'));
+            }
+        }
+
+        function closeVrVideoResourceModal() {
+            const modal = bootstrap.Modal.getInstance(document.getElementById('vrVideoResourceModal'));
+            if (modal) modal.hide();
+        }
+
+        function loadVrVideoFolderTree() {
+            const treeContainer = document.getElementById('vr-video-folder-tree');
+            treeContainer.innerHTML = `
+                <div class="resource-loading">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">加载中...</span>
+                    </div>
+                </div>
+            `;
+
+            fetch('/api/upload/vrvideo-folder-tree', {
+                method: 'GET',
+                credentials: 'include'
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success && result.data) {
+                    vrVideoFolderTreeData = result.data;
+                    renderVrVideoFolderTree(result.data, treeContainer);
+                } else {
+                    treeContainer.innerHTML = '<div class="resource-empty" style="padding:20px;"><p>加载失败，请稍后重试</p></div>';
+                }
+            })
+            .catch(error => {
+                console.error('加载文件夹树失败:', error);
+                treeContainer.innerHTML = '<div class="resource-empty" style="padding:20px;"><p>加载失败，请稍后重试</p></div>';
+            });
+        }
+
+        function renderVrVideoFolderTree(folders, container, depth = 0) {
+            if (!folders || folders.length === 0) {
+                container.innerHTML = '<div class="resource-empty" style="padding:20px;"><p>暂无文件夹</p></div>';
+                return;
+            }
+
+            const ul = document.createElement('ul');
+            ul.className = 'resource-folder-list';
+            ul.style.listStyle = 'none';
+            ul.style.padding = '0';
+            ul.style.margin = '0';
+
+            folders.forEach(folder => {
+                const li = document.createElement('li');
+                li.className = `resource-folder-item depth-${depth}`;
+                
+                const hasChildren = folder.children && folder.children.length > 0;
+                
+                if (depth < 2) {
+                    if (hasChildren) {
+                        li.classList.add('has-children', 'expanded');
+                    }
+                } else if (depth === 2) {
+                    if (hasChildren) {
+                        li.classList.add('has-children');
+                    }
+                }
+
+                const username = document.getElementById('current-username')?.textContent || '';
+                const folderUrl = `/VRvideo/${encodeURIComponent(username)}/${encodeURIComponent(folder.path)}`;
+                
+                li.innerHTML = `
+                    <i class="bi bi-chevron-right"></i>
+                    <i class="bi bi-folder"></i>
+                    <a href="${folderUrl}" class="resource-folder-link" target="_blank">${folder.name}</a>
+                `;
+                li.setAttribute('data-title', folder.name);
+
+                li.onclick = function(e) {
+                    e.stopPropagation();
+                    
+                    if (e.target.classList.contains('resource-folder-link')) {
+                        return;
+                    }
+                    
+                    document.querySelectorAll('.resource-folder-item').forEach(item => {
+                        item.classList.remove('active');
+                    });
+                    li.classList.add('active');
+
+                    if (depth < 2 && hasChildren) {
+                        li.classList.toggle('expanded');
+                        const childrenContainer = li.querySelector('.resource-folder-children');
+                        if (childrenContainer) {
+                            childrenContainer.classList.toggle('show');
+                        }
+                    }
+
+                    vrVideoCurrentFolderPath = folder.path;
+                    updateVrVideoBreadcrumb(folder.path);
+                    loadVrVideoFolderImages(folder.path);
+                };
+
+                if (hasChildren) {
+                    const childrenContainer = document.createElement('div');
+                    childrenContainer.className = 'resource-folder-children';
+                    if (depth < 2) {
+                        childrenContainer.classList.add('show');
+                    }
+                    if (depth < 2) {
+                        renderVrVideoFolderTree(folder.children, childrenContainer, depth + 1);
+                    }
+                    li.appendChild(childrenContainer);
+                }
+
+                ul.appendChild(li);
+            });
+
+            container.innerHTML = '';
+            container.appendChild(ul);
+
+            if (folders.length > 0) {
+                let targetFolder = folders[0];
+                while (targetFolder.children && targetFolder.children.length > 0) {
+                    targetFolder = targetFolder.children[0];
+                }
+                targetFolder.path && loadVrVideoFolderImages(targetFolder.path);
+            }
+        }
+
+        function updateVrVideoBreadcrumb(path) {
+            const breadcrumb = document.getElementById('vr-video-breadcrumb');
+            if (!path) {
+                breadcrumb.innerHTML = '<i class="bi bi-house"></i><span>我的资源库</span>';
+                return;
+            }
+
+            const parts = path.split('/').filter(p => p);
+            let html = '<i class="bi bi-house"></i><span>我的资源库</span>';
+            
+            parts.forEach((part, index) => {
+                html += `<i class="bi bi-chevron-right" style="margin:0 5px;color:#ccc;"></i><span>${part}</span>`;
+            });
+
+            breadcrumb.innerHTML = html;
+        }
+
+        function loadVrVideoFolderImages(folderPath) {
+            const gridContainer = document.getElementById('vr-video-image-grid');
+            gridContainer.innerHTML = `
+                <div class="resource-loading">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">加载中...</span>
+                    </div>
+                </div>
+            `;
+
+            fetch('/api/upload/vrvideo-folder-images?folder=' + encodeURIComponent(folderPath), {
+                method: 'GET',
+                credentials: 'include'
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success && result.data && result.data.length > 0) {
+                    renderVrVideoGrid(result.data, gridContainer);
+                } else {
+                    gridContainer.innerHTML = `
+                        <div class="resource-empty">
+                            <i class="bi bi-camera-video" style="font-size:48px;color:#ccc;"></i>
+                            <p>该文件夹暂无视频</p>
+                        </div>
+                    `;
+                }
+            })
+            .catch(error => {
+                console.error('加载视频失败:', error);
+                gridContainer.innerHTML = `
+                    <div class="resource-empty">
+                        <i class="bi bi-camera-video" style="font-size:48px;color:#ccc;"></i>
+                        <p>加载视频失败</p>
+                    </div>
+                `;
+            });
+        }
+
+        let vrVideoCurrentVideos = [];
+
+        function renderVrVideoGrid(videos, container) {
+            container.innerHTML = '';
+            vrVideoCurrentVideos = videos;
+            
+            const grid = document.createElement('div');
+            grid.className = 'resource-image-grid';
+
+            const fragment = document.createDocumentFragment();
+
+            videos.forEach((video, index) => {
+                const item = document.createElement('div');
+                item.className = 'resource-image-item';
+                item.dataset.index = index;
+                item.dataset.url = video.url;
+                item.dataset.name = video.name;
+
+                const isSelected = vrVideoSelectedFiles.some(f => f.url === video.url);
+                if (isSelected) {
+                    item.classList.add('selected');
+                }
+
+                const loadingIndicator = document.createElement('div');
+                loadingIndicator.className = 'resource-image-loading';
+                loadingIndicator.innerHTML = '<div class="spinner-border spinner-border-sm text-primary"></div>';
+                item.appendChild(loadingIndicator);
+
+                if (video.thumbnailUrl) {
+                    const thumb = document.createElement('img');
+                    thumb.className = 'resource-image-thumb';
+                    thumb.dataset.src = video.thumbnailUrl;
+                    thumb.dataset.index = index;
+                    thumb.alt = video.name;
+                    
+                    thumb.onload = function() {
+                        requestAnimationFrame(() => {
+                            loadingIndicator.style.display = 'none';
+                            thumb.classList.add('loaded');
+                        });
+                        preloadAdjacentVideos(index, videos);
+                    };
+                    
+                    thumb.onerror = function() {
+                        requestAnimationFrame(() => {
+                            loadingIndicator.style.display = 'none';
+                            thumb.style.display = 'none';
+                            const placeholder = document.createElement('div');
+                            placeholder.className = 'resource-image-placeholder';
+                            placeholder.innerHTML = '<i class="bi bi-film"></i>';
+                            item.appendChild(placeholder);
+                        });
+                    };
+
+                    item.appendChild(thumb);
+                } else {
+                    requestAnimationFrame(() => {
+                        loadingIndicator.style.display = 'none';
+                        const placeholder = document.createElement('div');
+                        placeholder.className = 'resource-image-placeholder';
+                        placeholder.innerHTML = '<i class="bi bi-film"></i>';
+                        item.appendChild(placeholder);
+                    });
+                }
+                fragment.appendChild(item);
+            });
+
+            grid.appendChild(fragment);
+            container.appendChild(grid);
+
+            initImageLazyObserver();
+            
+            const lazyImages = grid.querySelectorAll('img[data-src]');
+            lazyImages.forEach(img => imageLazyObserver.observe(img));
+
+            grid.addEventListener('click', function(e) {
+                const item = e.target.closest('.resource-image-item');
+                if (item) {
+                    const index = parseInt(item.dataset.index);
+                    const video = videos[index];
+                    toggleVrVideoSelection(video, item);
+                }
+            });
+
+            updateVrVideoSelectAllButton();
+        }
+
+        let videoPreloadQueue = [];
+        let videoPreloadActive = false;
+        let videoPreloadedUrls = new Set();
+
+        function preloadAdjacentVideos(currentIndex, videos) {
+            const preloadCount = 3;
+            for (let i = 1; i <= preloadCount; i++) {
+                const nextIndex = currentIndex + i;
+                const prevIndex = currentIndex - i;
+                
+                const nextVideo = videos[nextIndex];
+                const prevVideo = videos[prevIndex];
+                
+                if (nextVideo && nextVideo.thumbnailUrl && !videoPreloadedUrls.has(nextVideo.url)) {
+                    videoPreloadQueue.push(nextVideo);
+                    videoPreloadedUrls.add(nextVideo.url);
+                }
+                if (prevVideo && prevVideo.thumbnailUrl && !videoPreloadedUrls.has(prevVideo.url)) {
+                    videoPreloadQueue.push(prevVideo);
+                    videoPreloadedUrls.add(prevVideo.url);
+                }
+            }
+            
+            if (!videoPreloadActive) {
+                processVideoPreloadQueue();
+            }
+        }
+
+        function processVideoPreloadQueue() {
+            videoPreloadActive = true;
+            
+            function loadNext() {
+                if (videoPreloadQueue.length === 0) {
+                    videoPreloadActive = false;
+                    return;
+                }
+                
+                const video = videoPreloadQueue.shift();
+                const img = new Image();
+                img.src = video.thumbnailUrl;
+                img.onload = loadNext;
+                img.onerror = loadNext;
+            }
+            
+            loadNext();
+        }
+
+        function toggleVrVideoSelection(video, element) {
+            const index = vrVideoSelectedFiles.findIndex(f => f.url === video.url);
+            
+            if (index > -1) {
+                vrVideoSelectedFiles.splice(index, 1);
+                element.classList.remove('selected');
+            } else {
+                vrVideoSelectedFiles.push({
+                    name: video.name,
+                    url: video.url,
+                    path: video.path
+                });
+                element.classList.add('selected');
+            }
+
+            updateVrVideoSelectedCount();
+        }
+
+        function updateVrVideoSelectedCount() {
+            const countEl = document.getElementById('vr-video-selected-count');
+            const infoEl = document.getElementById('vr-video-selected-info');
+            
+            if (countEl) {
+                countEl.textContent = vrVideoSelectedFiles.length;
+            }
+            
+            if (infoEl) {
+                infoEl.style.display = vrVideoSelectedFiles.length > 0 ? 'block' : 'none';
+            }
+            
+            updateVrVideoSelectAllButton();
+        }
+
+        function updateVrVideoSelectAllButton() {
+            const btn = document.getElementById('vr-video-select-all-btn');
+            const text = document.getElementById('vr-video-select-all-text');
+            
+            if (!btn || !text || vrVideoCurrentVideos.length === 0) return;
+            
+            const allSelected = vrVideoCurrentVideos.length > 0 && 
+                               vrVideoCurrentVideos.every(video => vrVideoSelectedFiles.some(f => f.url === video.url));
+            
+            if (allSelected) {
+                text.textContent = '取消全选';
+                btn.classList.add('btn-primary');
+                btn.classList.remove('btn-outline-secondary');
+            } else {
+                text.textContent = '全选';
+                btn.classList.remove('btn-primary');
+                btn.classList.add('btn-outline-secondary');
+            }
+        }
+
+        function toggleVrVideoSelectAll() {
+            if (vrVideoCurrentVideos.length === 0) return;
+            
+            const gridContainer = document.getElementById('vr-video-image-grid');
+            if (!gridContainer) return;
+            
+            const allSelected = vrVideoCurrentVideos.every(video => vrVideoSelectedFiles.some(f => f.url === video.url));
+            
+            if (allSelected) {
+                const urlsToRemove = new Set(vrVideoCurrentVideos.map(video => video.url));
+                vrVideoSelectedFiles = vrVideoSelectedFiles.filter(f => !urlsToRemove.has(f.url));
+                
+                gridContainer.querySelectorAll('.resource-image-item').forEach(item => {
+                    const itemUrl = item.dataset.url;
+                    if (urlsToRemove.has(itemUrl)) {
+                        item.classList.remove('selected');
+                    }
+                });
+            } else {
+                vrVideoCurrentVideos.forEach(video => {
+                    if (!vrVideoSelectedFiles.some(f => f.url === video.url)) {
+                        vrVideoSelectedFiles.push({
+                            name: video.name,
+                            url: video.url,
+                            path: video.path
+                        });
+                    }
+                });
+                
+                gridContainer.querySelectorAll('.resource-image-item').forEach(item => {
+                    item.classList.add('selected');
+                });
+            }
+            
+            updateVrVideoSelectedCount();
+        }
+
+        function confirmVrVideoSelection() {
+            if (vrVideoSelectedFiles.length === 0) {
+                const modalBody = document.querySelector('#vrVideoResourceModal .modal-body');
+                let hint = modalBody.querySelector('.selection-hint');
+                if (!hint) {
+                    hint = document.createElement('div');
+                    hint.className = 'selection-hint alert alert-warning alert-dismissible fade show mt-3';
+                    hint.innerHTML = '<i class="bi bi-exclamation-triangle" style="margin-right:8px;"></i>请先选择至少一个VR视频<button type="button" class="btn-close" data-bs-dismiss="alert"></button>';
+                    modalBody.appendChild(hint);
+                } else {
+                    hint.classList.remove('d-none');
+                }
+                return;
+            }
+
+            updateVrVideoSelectedCount();
+            closeVrVideoResourceModal();
+        }
+
+        function createVrVideoPanorama() {
+            const projectName = document.getElementById('vr-video-project-name').value.trim();
+            const projectNameInput = document.getElementById('vr-video-project-name');
+            const browseToggle = document.getElementById('vr-video-browse-toggle');
+            
+            projectNameInput.classList.remove('is-invalid');
+            browseToggle.classList.remove('is-invalid');
+
+            if (!projectName || projectName.length < 3 || projectName.length > 50) {
+                projectNameInput.classList.add('is-invalid');
+                return;
+            }
+
+            if (!vrVideoBrowseMode) {
+                browseToggle.classList.add('is-invalid');
+                return;
+            }
+
+            if (vrVideoBrowseMode === 'library' && vrVideoSelectedFiles.length === 0) {
+                alert('请先在资源库中选择至少一个VR视频');
+                return;
+            }
+
+            const createBtn = event.currentTarget;
+            const originalText = createBtn.innerHTML;
+            createBtn.disabled = true;
+            createBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> 正在创建...';
+
+            const formData = new FormData();
+            formData.append('projectName', projectName);
+            formData.append('folderPath', vrVideoCurrentFolderPath || '');
+            formData.append('mode', vrVideoBrowseMode);
+
+            if (vrVideoBrowseMode === 'library') {
+                vrVideoSelectedFiles.forEach((file) => {
+                    formData.append('fileUrls[]', file.url);
+                    formData.append('filePaths[]', file.path || '');
+                });
+            }
+
+            fetch('/api/upload/create-vr-video-panorama', {
+                method: 'POST',
+                credentials: 'include',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(result => {
+                createBtn.disabled = false;
+                createBtn.innerHTML = originalText;
+
+                if (result.success) {
+                    const successAlert = document.createElement('div');
+                    successAlert.className = 'alert alert-success alert-dismissible fade show mb-3';
+                    successAlert.innerHTML = '<i class="bi bi-check-circle" style="margin-right:8px;"></i>视频漫游项目创建成功！正在跳转至漫游页面...<button type="button" class="btn-close" data-bs-dismiss="alert"></button>';
+                    document.querySelector('#vrVideoModal .modal-body').insertBefore(successAlert, document.querySelector('#vrVideoModal .modal-body div:first-child'));
+                    
+                    vrVideoSelectedFiles = [];
+                    vrVideoBrowseMode = null;
+                    document.getElementById('vr-video-project-name').value = '';
+                    document.getElementById('vr-video-browse-text').textContent = '请选择浏览方式';
+                    document.getElementById('vr-video-browse-toggle').style.borderColor = '#ced4da';
+                    document.getElementById('vr-video-selected-info').style.display = 'none';
+                    
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('vrVideoModal'));
+                    if (modal) modal.hide();
+                    
+                    if (result.data && result.data.url) {
+                        setTimeout(() => {
+                            window.location.href = result.data.url;
+                        }, 800);
+                    }
+                } else {
+                    const errorAlert = document.createElement('div');
+                    errorAlert.className = 'alert alert-danger alert-dismissible fade show mb-3';
+                    errorAlert.innerHTML = '<i class="bi bi-exclamation-circle" style="margin-right:8px;"></i>创建失败：' + (result.message || '未知错误') + '<button type="button" class="btn-close" data-bs-dismiss="alert"></button>';
+                    document.querySelector('#vrVideoModal .modal-body').insertBefore(errorAlert, document.querySelector('#vrVideoModal .modal-body div:first-child'));
+                }
+            })
+            .catch(error => {
+                createBtn.disabled = false;
+                createBtn.innerHTML = originalText;
+                console.error('创建视频漫游失败:', error);
+                const errorAlert = document.createElement('div');
+                errorAlert.className = 'alert alert-danger alert-dismissible fade show mb-3';
+                errorAlert.innerHTML = '<i class="bi bi-exclamation-circle" style="margin-right:8px;"></i>创建失败，请检查网络连接或稍后重试<button type="button" class="btn-close" data-bs-dismiss="alert"></button>';
+                document.querySelector('#vrVideoModal .modal-body').insertBefore(errorAlert, document.querySelector('#vrVideoModal .modal-body div:first-child'));
+            });
+        }
+
+        // 点击页面其他地方关闭浏览方式下拉菜单
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.vr-browse-dropdown')) {
+                document.getElementById('vr-image-browse-menu').classList.remove('show');
+                document.getElementById('vr-video-browse-menu').classList.remove('show');
+            }
+            
+            if (!e.target.closest('.roamspace-dropdown')) {
+                closeRoamspaceDropdown();
+            }
+        });
+
+        // 漫游空间下拉菜单功能
+        let roamspaceProjectsData = null;
+        let roamspaceProjectsLoaded = false;
+
+        function toggleRoamspaceDropdown(event) {
+            event.stopPropagation();
+            const dropdown = event.currentTarget.closest('.roamspace-dropdown');
+            const isOpen = dropdown.classList.contains('open');
+            
+            closeRoamspaceDropdown();
+            
+            if (!isOpen) {
+                dropdown.classList.add('open');
+                loadRoamspaceProjects();
+            }
+        }
+
+        function closeRoamspaceDropdown() {
+            document.querySelectorAll('.roamspace-dropdown').forEach(dropdown => {
+                dropdown.classList.remove('open');
+            });
+        }
+
+        function loadRoamspaceProjects() {
+            if (roamspaceProjectsLoaded && roamspaceProjectsData) {
+                renderRoamspaceProjects();
+                return;
+            }
+
+            const listEl = document.getElementById('roamspace-dropdown-list');
+            listEl.innerHTML = `
+                <div class="roamspace-empty">
+                    <div class="spinner-border text-primary" role="status" style="width:24px;height:24px;font-size:12px;">
+                        <span class="visually-hidden">加载中...</span>
+                    </div>
+                    <p style="margin-top:8px;">加载中...</p>
+                </div>
+            `;
+
+            fetch('/api/upload/vr-projects', {
+                method: 'GET',
+                credentials: 'include'
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success && result.data) {
+                    roamspaceProjectsData = result.data;
+                    roamspaceProjectsLoaded = true;
+                    renderRoamspaceProjects();
+                } else {
+                    listEl.innerHTML = '<div class="roamspace-empty"><i class="bi bi-images"></i>加载失败</div>';
+                }
+            })
+            .catch(error => {
+                console.error('加载漫游项目失败:', error);
+                listEl.innerHTML = '<div class="roamspace-empty"><i class="bi bi-images"></i>加载失败</div>';
+            });
+        }
+
+        function renderRoamspaceProjects() {
+            const listEl = document.getElementById('roamspace-dropdown-list');
+            const badgeEl = document.getElementById('roamspace-project-badge');
+            
+            if (!roamspaceProjectsData || roamspaceProjectsData.length === 0) {
+                listEl.innerHTML = '<div class="roamspace-empty"><i class="bi bi-images"></i>暂无漫游项目</div>';
+                if (badgeEl) badgeEl.style.display = 'none';
+                return;
+            }
+
+            if (badgeEl) {
+                badgeEl.textContent = roamspaceProjectsData.length;
+                badgeEl.style.display = 'flex';
+            }
+
+            listEl.innerHTML = roamspaceProjectsData.map(project => {
+                const folderInfo = project.folderPath ? `<div class="folder-info">${project.folderPath}</div>` : '';
+                return `
+                    <div class="roamspace-dropdown-item" onclick="openRoamspaceProject('${project.url}')">
+                        <i class="bi bi-image"></i>
+                        <div style="flex:1;">
+                            <span>${project.name}</span>
+                            ${folderInfo}
+                        </div>
+                        <i class="bi bi-arrow-right" style="font-size:12px;color:#ccc;"></i>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openRoamspaceProject(url) {
+            closeRoamspaceDropdown();
+            window.open(url, '_blank');
+        }
+
+        function refreshRoamspaceProjects() {
+            roamspaceProjectsLoaded = false;
+            loadRoamspaceProjects();
+        }
+
+        function confirmLogout() {
+            const confirmModal = document.createElement('div');
+            confirmModal.className = 'modal fade show';
+            confirmModal.style.display = 'block';
+            confirmModal.style.zIndex = '10000';
+            confirmModal.innerHTML = `
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">确认退出</h5>
+                            <button type="button" class="btn-close" id="logout-confirm-close"></button>
+                        </div>
+                        <div class="modal-body">
+                            <p>确定要退出登录吗？退出后需要重新登录才能继续使用系统。</p>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" id="logout-cancel">取消</button>
+                            <button type="button" class="btn btn-danger" id="logout-confirm">退出登录</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-backdrop fade show"></div>
+            `;
+            
+            document.body.appendChild(confirmModal);
+            
+            return new Promise((resolve) => {
+                const closeModal = (result) => {
+                    confirmModal.remove();
+                    resolve(result);
+                };
+                
+                document.getElementById('logout-confirm-close').addEventListener('click', () => closeModal(false));
+                document.getElementById('logout-cancel').addEventListener('click', () => closeModal(false));
+                document.getElementById('logout-confirm').addEventListener('click', () => closeModal(true));
+                
+                confirmModal.addEventListener('click', (e) => {
+                    if (e.target === confirmModal) {
+                        closeModal(false);
+                    }
+                });
+                
+                document.addEventListener('keydown', function handler(e) {
+                    if (e.key === 'Escape') {
+                        closeModal(false);
+                        document.removeEventListener('keydown', handler);
+                    }
+                });
+            });
+        }
+
+        async function logoutUser() {
+            const confirmed = await confirmLogout();
+            if (!confirmed) {
+                return;
+            }
+            
+            const logoutBtn = document.querySelector('.user-dropdown-item');
+            logoutBtn.disabled = true;
+            
+            try {
+                localStorage.clear();
+            } catch (e) {
+                console.warn('无法清除localStorage:', e);
+            }
+            
+            try {
+                sessionStorage.clear();
+            } catch (e) {
+                console.warn('无法清除sessionStorage:', e);
+            }
+            
+            fetch('/api/auth/logout', {
+                method: 'GET',
+                credentials: 'include'
+            })
+            .then(response => {
+                if (response.ok) {
+                    window.location.href = '/Login';
+                } else {
+                    throw new Error('登出失败');
+                }
+            })
+            .catch(error => {
+                console.error('登出失败:', error);
+                logoutBtn.disabled = false;
+                
+                const errorDiv = document.createElement('div');
+                errorDiv.className = 'alert alert-danger alert-dismissible fade show';
+                errorDiv.style.position = 'fixed';
+                errorDiv.style.top = '20px';
+                errorDiv.style.right = '20px';
+                errorDiv.style.zIndex = '9999';
+                errorDiv.innerHTML = `
+                    <strong>登出失败</strong> 请稍后重试
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                `;
+                document.body.appendChild(errorDiv);
+                
+                setTimeout(() => {
+                    errorDiv.remove();
+                }, 3000);
+            });
+        }
+
+        document.addEventListener('click', function(event) {
+            const topbarUsers = document.querySelectorAll('.topbar-user');
+            const isClickInsideUserMenu = Array.from(topbarUsers).some(user => user.contains(event.target));
+            if (!isClickInsideUserMenu) {
+                closeAllUserDropdowns();
+            }
+        });
+
+        // 页面切换
+        function switchPage(pageId, navLink) {
+            // 隐藏所有页面
+            document.querySelectorAll('.page-section').forEach(section => {
+                section.classList.remove('active');
+            });
+
+            // 显示目标页面
+            document.getElementById(pageId).classList.add('active');
+
+            // 更新导航激活状态（排除下拉菜单中的链接）
+            document.querySelectorAll('.nav-menu > .nav-item > .nav-link').forEach(link => {
+                link.classList.remove('active');
+            });
+            if (navLink) navLink.classList.add('active');
+
+            // 移动端关闭侧边栏
+            if (window.innerWidth <= 768) {
+                toggleSidebar();
+            }
+        }
+
+        // 移动端侧边栏切换
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.querySelector('.sidebar-overlay');
+
+            sidebar.classList.toggle('show');
+            overlay.classList.toggle('show');
+        }
+
+        // 点击页面其他地方关闭移动端菜单
+        document.addEventListener('click', function(e) {
+            const sidebar = document.getElementById('sidebar');
+            const toggle = document.querySelector('.mobile-toggle');
+
+            if (window.innerWidth <= 768 && 
+                sidebar.classList.contains('show') && 
+                !sidebar.contains(e.target) && 
+                !toggle.contains(e.target)) {
+                toggleSidebar();
+            }
+        });
+
+        // 媒体资源库功能
+        let libraryData = null;
+        let currentFolderData = null;
+        let currentMediaList = [];
+        let currentMediaIndex = 0;
+        let isVRMode = false;
+        let cacheTimestamp = 0;
+        const CACHE_TTL = 5 * 60 * 1000;
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function formatDate(timestamp) {
+            const date = new Date(timestamp);
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return year + '-' + month + '-' + day;
+        }
+
+        function loadMediaLibrary() {
+            const now = Date.now();
+            if (libraryData && (now - cacheTimestamp) < CACHE_TTL) {
+                renderMediaLibrary();
+                return;
+            }
+
+            const container = document.getElementById('media-library-container');
+            container.innerHTML = `
+                <div class="row g-3">
+                    ${Array(6).fill(0).map(() => `
+                        <div class="col-md-6 col-lg-4">
+                            <div class="skeleton-folder">
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="skeleton-icon"></div>
+                                    <div class="flex-grow-1">
+                                        <div class="skeleton-line"></div>
+                                        <div class="skeleton-line short"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+
+            fetch('/api/upload/list-all-folders')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        libraryData = data.data;
+                        cacheTimestamp = now;
+                        updateStats();
+                        renderMediaLibrary();
+                    } else {
+                        container.innerHTML = `
+                            <div class="col-12 text-center py-10" aria-live="polite">
+                                <i class="bi bi-folder-open" style="font-size:48px;color:#ccc;margin-bottom:15px;" aria-hidden="true"></i>
+                                <p class="text-muted">${data.message}</p>
+                            </div>
+                        `;
+                    }
+                })
+                .catch(error => {
+                    console.error('获取媒体资源库失败:', error);
+                    container.innerHTML = `
+                        <div class="col-12 text-center py-10" aria-live="polite">
+                            <i class="bi bi-exclamation-circle" style="font-size:48px;color:#dc3545;margin-bottom:15px;" aria-hidden="true"></i>
+                            <p class="text-muted">加载失败，请稍后重试</p>
+                            <button type="button" class="btn btn-primary-custom mt-3" onclick="loadMediaLibrary()" aria-label="重试">重试</button>
+                        </div>
+                    `;
+                });
+        }
+
+        function updateStats() {
+            let imageCount = 0;
+            let imageSize = 0;
+            let videoCount = 0;
+            let videoSize = 0;
+
+            if (libraryData) {
+                (libraryData.images || []).forEach(folder => {
+                    imageCount += folder.fileCount || 0;
+                    imageSize += folder.totalSize || 0;
+                });
+                (libraryData.videos || []).forEach(folder => {
+                    videoCount += folder.fileCount || 0;
+                    videoSize += folder.totalSize || 0;
+                });
+            }
+
+            animateValue('stat-image-count', parseInt(document.getElementById('stat-image-count').textContent), imageCount, 500);
+            setTimeout(() => {
+                document.getElementById('stat-image-size').textContent = '占用 ' + formatFileSize(imageSize);
+            }, 250);
+            
+            animateValue('stat-video-count', parseInt(document.getElementById('stat-video-count').textContent), videoCount, 500);
+            setTimeout(() => {
+                document.getElementById('stat-video-size').textContent = '占用 ' + formatFileSize(videoSize);
+            }, 250);
+            
+            setTimeout(() => {
+                document.getElementById('stat-total-size').textContent = formatFileSize(imageSize + videoSize) + ' / 200 GB';
+            }, 500);
+        }
+
+        function animateValue(id, start, end, duration) {
+            const obj = document.getElementById(id);
+            if (start === end) {
+                obj.textContent = end + (id.includes('image') ? ' 张图片' : ' 个视频');
+                return;
+            }
+            const range = end - start;
+            const minTimer = 50;
+            let stepTime = Math.abs(Math.floor(duration / range));
+            stepTime = Math.max(stepTime, minTimer);
+            let startTime = new Date().getTime();
+            let endTime = startTime + duration;
+            let timer;
+
+            function run() {
+                let now = new Date().getTime();
+                let remaining = Math.max((endTime - now) / duration, 0);
+                let value = Math.round(end - (remaining * range));
+                obj.textContent = value + (id.includes('image') ? ' 张图片' : ' 个视频');
+                if (value == end) {
+                    clearInterval(timer);
+                }
+            }
+
+            timer = setInterval(run, stepTime);
+            run();
+        }
+
+        function renderMediaLibrary() {
+            const container = document.getElementById('media-library-container');
+            
+            if (!libraryData || (!libraryData.images && !libraryData.videos)) {
+                container.innerHTML = `
+                    <div class="col-12 text-center py-10" aria-live="polite">
+                        <i class="bi bi-folder-open" style="font-size:48px;color:#ccc;margin-bottom:15px;" aria-hidden="true"></i>
+                        <p class="text-muted">暂无媒体资源目录</p>
+                        <div class="d-flex gap-3 justify-content-center mt-3">
+                            <button type="button" class="btn btn-primary-custom" onclick="window.location.href='/Image'" aria-label="上传图片">
+                                <i class="bi bi-image" style="margin-right:8px;"></i>上传图片
+                            </button>
+                            <button type="button" class="btn btn-danger" onclick="window.location.href='/Video'" aria-label="上传视频">
+                                <i class="bi bi-camera-video" style="margin-right:8px;"></i>上传视频
+                            </button>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = '';
+
+            const imageFolders = libraryData.images || [];
+            const videoFolders = libraryData.videos || [];
+
+            if (imageFolders.length > 0) {
+                html += `
+                    <div class="mb-6">
+                        <h3 class="h5 mb-3 d-flex align-items-center gap-2">
+                            <i class="bi bi-images" style="color:#667eea;"></i>
+                            VR图片目录
+                        </h3>
+                        <div class="row g-3">
+                `;
+                imageFolders.forEach(folder => {
+                    html += renderFolderCard(folder);
+                });
+                html += '</div></div>';
+            }
+
+            if (videoFolders.length > 0) {
+                html += `
+                    <div>
+                        <h3 class="h5 mb-3 d-flex align-items-center gap-2">
+                            <i class="bi bi-camera-video" style="color:#dc3545;"></i>
+                            VR视频目录
+                        </h3>
+                        <div class="row g-3">
+                `;
+                videoFolders.forEach(folder => {
+                    html += renderFolderCard(folder);
+                });
+                html += '</div></div>';
+            }
+
+            container.innerHTML = html;
+        }
+
+        function renderFolderCard(folder) {
+            const iconClass = folder.mediaType === 'image' ? 'bi-images' : 'bi-camera-video';
+            const typeClass = folder.mediaType === 'image' ? 'image' : 'video';
+            
+            return `
+                <div class="col-md-6 col-lg-4">
+                    <div class="library-folder-card ${typeClass}" onclick="openFolderDetail('${folder.name}', '${folder.mediaType}')" tabindex="0" onkeydown="if(event.key==='Enter')openFolderDetail('${folder.name}', '${folder.mediaType}')">
+                        <div class="folder-header">
+                            <div class="folder-icon">
+                                <i class="bi ${iconClass}"></i>
+                            </div>
+                            <div>
+                                <div class="folder-name">${folder.name}</div>
+                                <div class="folder-meta">
+                                    <span><i class="bi bi-file-text" style="margin-right:4px;"></i>${folder.fileCount} 个文件</span>
+                                    <span><i class="bi bi-hdd" style="margin-right:4px;"></i>${formatFileSize(folder.totalSize)}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function openFolderDetail(folderName, mediaType) {
+            const folders = mediaType === 'image' 
+                ? (libraryData ? libraryData.images : [])
+                : (libraryData ? libraryData.videos : []);
+            
+            currentFolderData = folders.find(f => f.name === folderName);
+            
+            if (!currentFolderData) {
+                return;
+            }
+
+            document.getElementById('folder-detail-title').textContent = folderName;
+            
+            const grid = document.getElementById('folder-detail-grid');
+            grid.innerHTML = `
+                <div class="col-12 text-center py-10">
+                    <div class="spinner-border text-primary" role="status" aria-live="polite">
+                        <span class="visually-hidden">加载中...</span>
+                    </div>
+                </div>
+            `;
+
+            setTimeout(() => {
+                renderFolderDetailGrid();
+            }, 100);
+
+            const modal = new bootstrap.Modal(document.getElementById('folderDetailModal'));
+            modal.show();
+        }
+
+        function closeFolderDetail() {
+            const modal = bootstrap.Modal.getInstance(document.getElementById('folderDetailModal'));
+            if (modal) modal.hide();
+            
+            setTimeout(() => {
+                const backdrops = document.querySelectorAll('.modal-backdrop');
+                if (backdrops.length > 0) {
+                    backdrops.forEach(backdrop => {
+                        backdrop.remove();
+                    });
+                    document.body.classList.remove('modal-open');
+                }
+            }, 300);
+        }
+
+        function renderFolderDetailGrid() {
+            const grid = document.getElementById('folder-detail-grid');
+            
+            if (!currentFolderData || !currentFolderData.files || currentFolderData.files.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-12 text-center py-10" aria-live="polite">
+                        <i class="bi bi-folder-open" style="font-size:48px;color:#ccc;margin-bottom:15px;" aria-hidden="true"></i>
+                        <p class="text-muted">该目录下暂无文件</p>
+                    </div>
+                `;
+                return;
+            }
+
+            currentMediaList = currentFolderData.files;
+            
+            let html = '';
+            currentMediaList.forEach((file, index) => {
+                const isImage = file.type === 'image';
+                const typeClass = isImage ? 'image' : 'video';
+                const uploadDate = file.lastModified ? formatDate(file.lastModified) : '';
+                const fileExtension = file.extension || '';
+                const imageExts = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'];
+                const isSupportedImage = imageExts.includes(fileExtension.toLowerCase());
+
+                let thumbContent = '';
+                if (isImage && isSupportedImage) {
+                    thumbContent = `
+                        <img src="${file.url}" alt="${file.name}" class="thumb-image" loading="lazy" 
+                             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                        <div class="thumb-fallback" style="display:none;">
+                            <i class="bi bi-image"></i>
+                        </div>
+                    `;
+                } else {
+                    thumbContent = `
+                        <div class="thumb-video-placeholder">
+                            <i class="bi bi-camera-video"></i>
+                        </div>
+                        <div class="play-overlay"><i class="bi bi-play-fill"></i></div>
+                    `;
+                }
+
+                html += `
+                    <div class="col-xs-12 col-sm-6 col-lg-3">
+                        <div class="thumbnail-card ${typeClass}" onclick="openMediaViewer(${index})">
+                            <div class="thumb-preview">
+                                ${thumbContent}
+                            </div>
+                            <div class="thumb-info">
+                                <h6>${file.name}</h6>
+                                <p>${formatFileSize(file.size)} · ${uploadDate}</p>
+                            </div>
+                            <div class="thumb-actions">
+                                <button type="button" class="btn btn-outline-light" onclick="event.stopPropagation(); openMediaViewer(${index})" aria-label="查看">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                                <button type="button" class="btn btn-outline-light" onclick="event.stopPropagation(); downloadMedia('${file.url}', '${file.name}')" aria-label="下载">
+                                    <i class="bi bi-download"></i>
+                                </button>
+                                <button type="button" class="btn btn-outline-light" onclick="event.stopPropagation(); deleteMedia('${file.url}', ${index})" aria-label="删除">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            grid.innerHTML = html;
+        }
+
+        function openMediaViewer(index) {
+            if (index < 0 || index >= currentMediaList.length) return;
+            
+            currentMediaIndex = index;
+            const file = currentMediaList[index];
+            
+            document.getElementById('media-viewer-title').textContent = file.name;
+            document.getElementById('media-viewer-info').textContent = `${formatFileSize(file.size)} · ${file.type === 'image' ? 'VR图片' : 'VR视频'}`;
+            document.getElementById('media-viewer-index').textContent = `${index + 1} / ${currentMediaList.length}`;
+            document.getElementById('vr-mode-btn').classList.remove('btn-primary');
+            document.getElementById('vr-mode-btn').classList.add('btn-outline-light');
+            isVRMode = false;
+
+            document.getElementById('viewer-loading').style.display = 'block';
+            document.getElementById('viewer-content').style.display = 'none';
+            document.getElementById('image-viewer').style.display = 'none';
+            document.getElementById('video-viewer').style.display = 'none';
+
+            const modal = new bootstrap.Modal(document.getElementById('mediaViewerModal'));
+            modal.show();
+
+            setTimeout(() => {
+                loadMediaContent(file);
+            }, 300);
+        }
+
+        function getVideoMimeType(extension) {
+            const mimeTypes = {
+                'mp4': 'video/mp4',
+                'webm': 'video/webm',
+                'ogg': 'video/ogg',
+                'mov': 'video/quicktime',
+                'avi': 'video/x-msvideo',
+                'mkv': 'video/x-matroska'
+            };
+            return mimeTypes[extension.toLowerCase()] || '';
+        }
+
+        function loadMediaContent(file) {
+            const viewerImage = document.getElementById('viewer-image');
+            const viewerVideo = document.getElementById('viewer-video');
+            const videoSource = document.getElementById('viewer-video-source');
+
+            if (file.type === 'image') {
+                viewerImage.onload = function() {
+                    document.getElementById('viewer-loading').style.display = 'none';
+                    document.getElementById('viewer-content').style.display = 'block';
+                    document.getElementById('image-viewer').style.display = 'block';
+                    initImageZoom();
+                };
+                viewerImage.onerror = function() {
+                    document.getElementById('viewer-loading').style.display = 'none';
+                    document.getElementById('viewer-content').style.display = 'block';
+                    document.getElementById('image-viewer').style.display = 'block';
+                    viewerImage.src = '';
+                    console.error('图片加载失败:', file.url);
+                };
+                viewerImage.src = file.url;
+            } else {
+                const mimeType = getVideoMimeType(file.extension || '');
+                
+                viewerVideo.onloadeddata = function() {
+                    document.getElementById('viewer-loading').style.display = 'none';
+                    document.getElementById('viewer-content').style.display = 'block';
+                    document.getElementById('video-viewer').style.display = 'block';
+                    updateVideoTime();
+                };
+                viewerVideo.onerror = function(e) {
+                    document.getElementById('viewer-loading').style.display = 'none';
+                    document.getElementById('viewer-content').style.display = 'block';
+                    document.getElementById('video-viewer').style.display = 'block';
+                    console.error('视频加载失败:', file.url, e);
+                };
+                
+                videoSource.src = file.url;
+                videoSource.type = mimeType;
+                viewerVideo.load();
+            }
+        }
+
+        function closeMediaViewer() {
+            const modal = bootstrap.Modal.getInstance(document.getElementById('mediaViewerModal'));
+            if (modal) modal.hide();
+            
+            document.getElementById('viewer-video').pause();
+            document.getElementById('viewer-video').src = '';
+            document.getElementById('viewer-image').src = '';
+            
+            setTimeout(() => {
+                document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
+                    backdrop.remove();
+                });
+                document.body.classList.remove('modal-open');
+            }, 300);
+        }
+
+        function goBackFromViewer() {
+            closeMediaViewer();
+            setTimeout(() => {
+                const modal = new bootstrap.Modal(document.getElementById('folderDetailModal'));
+                modal.show();
+            }, 300);
+        }
+
+        function closeViewerAndGoHome() {
+            closeMediaViewer();
+            closeFolderDetail();
+        }
+
+        function prevMedia() {
+            if (currentMediaIndex > 0) {
+                openMediaViewer(currentMediaIndex - 1);
+            }
+        }
+
+        function nextMedia() {
+            if (currentMediaIndex < currentMediaList.length - 1) {
+                openMediaViewer(currentMediaIndex + 1);
+            }
+        }
+
+        function downloadMedia(url, name) {
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = name;
+            link.target = '_blank';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function downloadCurrentMedia() {
+            const file = currentMediaList[currentMediaIndex];
+            if (file) {
+                downloadMedia(file.url, file.name);
+            }
+        }
+
+        function deleteMedia(url, index) {
+            if (!confirm('确定要删除这个文件吗？此操作无法撤销。')) return;
+            
+            fetch('/api/upload/delete', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ url: url })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    cacheTimestamp = 0;
+                    loadMediaLibrary();
+                    closeFolderDetail();
+                } else {
+                    alert('删除失败：' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('删除失败:', error);
+                alert('删除失败，请稍后重试');
+            });
+        }
+
+        function toggleVRMode() {
+            isVRMode = !isVRMode;
+            const btn = document.getElementById('vr-mode-btn');
+            if (isVRMode) {
+                btn.classList.remove('btn-outline-light');
+                btn.classList.add('btn-primary');
+                alert('VR模式已开启，请使用VR设备查看');
+            } else {
+                btn.classList.remove('btn-primary');
+                btn.classList.add('btn-outline-light');
+            }
+        }
+
+        // 图片缩放功能
+        let scale = 1;
+        let translateX = 0;
+        let translateY = 0;
+        let isDragging = false;
+        let startX, startY;
+        let lastTouchDistance = 0;
+
+        function initImageZoom() {
+            const image = document.getElementById('viewer-image');
+            image.style.transform = 'scale(1) translate(0, 0)';
+            scale = 1;
+            translateX = 0;
+            translateY = 0;
+
+            image.addEventListener('wheel', handleWheel);
+            image.addEventListener('mousedown', handleMouseDown);
+            image.addEventListener('touchstart', handleTouchStart);
+            image.addEventListener('touchmove', handleTouchMove);
+        }
+
+        function handleWheel(e) {
+            e.preventDefault();
+            const delta = e.deltaY > 0 ? 0.9 : 1.1;
+            scale = Math.min(Math.max(scale * delta, 1), 5);
+            updateImageTransform();
+        }
+
+        function handleMouseDown(e) {
+            if (scale <= 1) return;
+            isDragging = true;
+            startX = e.clientX - translateX;
+            startY = e.clientY - translateY;
+            document.addEventListener('mousemove', handleMouseMove);
+            document.addEventListener('mouseup', handleMouseUp);
+        }
+
+        function handleMouseMove(e) {
+            if (!isDragging) return;
+            translateX = e.clientX - startX;
+            translateY = e.clientY - startY;
+            updateImageTransform();
+        }
+
+        function handleMouseUp() {
+            isDragging = false;
+            document.removeEventListener('mousemove', handleMouseMove);
+            document.removeEventListener('mouseup', handleMouseUp);
+        }
+
+        function handleTouchStart(e) {
+            if (e.touches.length === 2) {
+                lastTouchDistance = getTouchDistance(e.touches);
+            } else if (e.touches.length === 1 && scale > 1) {
+                isDragging = true;
+                startX = e.touches[0].clientX - translateX;
+                startY = e.touches[0].clientY - translateY;
+            }
+        }
+
+        function handleTouchMove(e) {
+            e.preventDefault();
+            if (e.touches.length === 2) {
+                const distance = getTouchDistance(e.touches);
+                const delta = distance / lastTouchDistance;
+                scale = Math.min(Math.max(scale * delta, 1), 5);
+                lastTouchDistance = distance;
+                updateImageTransform();
+            } else if (e.touches.length === 1 && isDragging) {
+                translateX = e.touches[0].clientX - startX;
+                translateY = e.touches[0].clientY - startY;
+                updateImageTransform();
+            }
+        }
+
+        function getTouchDistance(touches) {
+            const dx = touches[0].clientX - touches[1].clientX;
+            const dy = touches[0].clientY - touches[1].clientY;
+            return Math.sqrt(dx * dx + dy * dy);
+        }
+
+        function updateImageTransform() {
+            const image = document.getElementById('viewer-image');
+            image.style.transform = `scale(${scale}) translate(${translateX / scale}px, ${translateY / scale}px)`;
+        }
+
+        // 视频控制功能
+        function toggleVideoPlay() {
+            const video = document.getElementById('viewer-video');
+            const icon = document.getElementById('video-play-icon');
+            if (video.paused) {
+                video.play();
+                icon.classList.remove('bi-play-fill');
+                icon.classList.add('bi-pause-fill');
+            } else {
+                video.pause();
+                icon.classList.remove('bi-pause-fill');
+                icon.classList.add('bi-play-fill');
+            }
+        }
+
+        function seekVideo() {
+            const video = document.getElementById('viewer-video');
+            const progress = document.getElementById('video-progress');
+            video.currentTime = (progress.value / 100) * video.duration;
+        }
+
+        function updateVideoTime() {
+            const video = document.getElementById('viewer-video');
+            const progress = document.getElementById('video-progress');
+            const timeDisplay = document.getElementById('video-time');
+            
+            video.addEventListener('timeupdate', function() {
+                progress.value = (video.currentTime / video.duration) * 100;
+                const current = formatTime(video.currentTime);
+                const total = formatTime(video.duration);
+                timeDisplay.textContent = `${current} / ${total}`;
+            });
+        }
+
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        function toggleVideoMute() {
+            const video = document.getElementById('viewer-video');
+            const icon = document.getElementById('video-volume-icon');
+            video.muted = !video.muted;
+            if (video.muted) {
+                icon.classList.remove('bi-volume-up');
+                icon.classList.add('bi-volume-mute');
+            } else {
+                icon.classList.remove('bi-volume-mute');
+                icon.classList.add('bi-volume-up');
+            }
+        }
+
+        function setVideoVolume() {
+            const video = document.getElementById('viewer-video');
+            const volume = document.getElementById('video-volume');
+            video.volume = volume.value / 100;
+        }
+
+        function setVideoSpeed() {
+            const video = document.getElementById('viewer-video');
+            const speed = document.getElementById('video-speed');
+            video.playbackRate = parseFloat(speed.value);
+        }
+
+        function toggleVideoFullscreen() {
+            const video = document.getElementById('viewer-video');
+            const icon = document.getElementById('video-fullscreen-icon');
+            
+            if (!document.fullscreenElement) {
+                video.requestFullscreen().catch(err => {
+                    console.error('全屏失败:', err);
+                });
+                icon.classList.remove('bi-fullscreen');
+                icon.classList.add('bi-fullscreen-exit');
+            } else {
+                document.exitFullscreen();
+                icon.classList.remove('bi-fullscreen-exit');
+                icon.classList.add('bi-fullscreen');
+            }
+        }
+
+        document.addEventListener('fullscreenchange', function() {
+            const icon = document.getElementById('video-fullscreen-icon');
+            if (!document.fullscreenElement) {
+                icon.classList.remove('bi-fullscreen-exit');
+                icon.classList.add('bi-fullscreen');
+            }
+        });
+
+        // 键盘导航
+        document.addEventListener('keydown', function(event) {
+            const viewerModal = document.getElementById('mediaViewerModal');
+            if (viewerModal.classList.contains('show')) {
+                switch(event.key) {
+                    case 'ArrowLeft':
+                        prevMedia();
+                        break;
+                    case 'ArrowRight':
+                        nextMedia();
+                        break;
+                    case 'Escape':
+                        closeMediaViewer();
+                        break;
+                    case ' ':
+                        event.preventDefault();
+                        const video = document.getElementById('viewer-video');
+                        if (video.style.display !== 'none') {
+                            toggleVideoPlay();
+                        }
+                        break;
+                }
+            }
+        });
+
+        // 页面切换时加载媒体库
+        switchPage = (function(original) {
+            return function(pageId, navLink) {
+                original(pageId, navLink);
+                if (pageId === 'media') {
+                    loadMediaLibrary();
+                }
+            };
+        })(switchPage);
+
+        // 初始加载
+        document.addEventListener('DOMContentLoaded', function() {
+            const mediaSection = document.getElementById('media');
+            if (mediaSection && mediaSection.classList.contains('active')) {
+                loadMediaLibrary();
+            }
+            
+            loadUserProjects().then(data => {
+                if (data) {
+                    const imageCount = data.imageCount || 0;
+                    const videoCount = data.videoCount || 0;
+                    
+                    document.getElementById('image-project-count').textContent = imageCount;
+                    document.getElementById('video-project-count').textContent = videoCount;
+                    
+                    const imageBadge = document.getElementById('image-project-badge');
+                    const videoBadge = document.getElementById('video-project-badge');
+                    
+                    if (imageBadge) {
+                        imageBadge.textContent = imageCount;
+                        imageBadge.style.display = imageCount > 0 ? 'flex' : 'none';
+                    }
+                    if (videoBadge) {
+                        videoBadge.textContent = videoCount;
+                        videoBadge.style.display = videoCount > 0 ? 'flex' : 'none';
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
