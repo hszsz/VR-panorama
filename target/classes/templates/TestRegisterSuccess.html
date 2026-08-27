@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>注册成功测试</title>
+</head>
+<body>
+    <h1>测试注册成功反馈机制</h1>
+    <p>点击以下链接测试注册成功弹窗：</p>
+    <ul>
+        <li><a href="/api/auth/RegisterResult?status=success&message=恭喜！账号注册成功！即将跳转到登录页面。">测试成功弹窗</a></li>
+        <li><a href="/api/auth/RegisterResult?status=error&message=注册失败，用户名已被占用。">测试失败弹窗</a></li>
+    </ul>
+    
+    <h2>注册页面入口</h2>
+    <p><a href="/Register.html">前往注册页面</a></p>
+    
+    <h2>功能说明</h2>
+    <ul>
+        <li>本页面用于测试注册成功/失败的反馈弹窗功能</li>
+        <li>使用传统表单提交（非AJAX）方式</li>
+        <li>成功时显示绿色对勾图标，自动跳转登录页</li>
+        <li>失败时显示红色叉号图标，可返回上一页</li>
+        <li>支持响应式设计，适配各种屏幕尺寸</li>
+        <li>支持ESC键关闭失败弹窗</li>
+        <li>支持点击背景关闭失败弹窗</li>
+    </ul>
+</body>
+</html>

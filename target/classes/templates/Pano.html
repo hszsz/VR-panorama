@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VR漫游预览</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+            color: #fff;
+            overflow: hidden;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 24px;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(14px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            z-index: 10;
+            flex-shrink: 0;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            min-width: 0;
+        }
+
+        .back-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 14px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 8px;
+            color: #fff;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .back-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: rgba(255, 255, 255, 0.25);
+        }
+
+        .project-title {
+            font-size: 17px;
+            font-weight: 600;
+            background: linear-gradient(135deg, #6A2490, #27B399);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        .action-btn {
+            padding: 7px 16px;
+            background: linear-gradient(135deg, #6A2490, #27B399);
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(106, 36, 144, 0.3);
+            white-space: nowrap;
+        }
+
+        .action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(106, 36, 144, 0.5);
+        }
+
+        .action-btn.secondary {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: none;
+        }
+
+        .action-btn.secondary:hover {
+            background: rgba(255, 255, 255, 0.15);
+            box-shadow: none;
+        }
+
+        .address-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 16px;
+            background: rgba(15, 12, 41, 0.6);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            z-index: 5;
+            flex-shrink: 0;
+            min-height: 40px;
+        }
+
+        .address-bar-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            flex-shrink: 0;
+        }
+
+        .address-bar-icon svg {
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .address-bar-path {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            align-items: center;
+            gap: 0;
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 6px;
+            padding: 4px 8px 4px 12px;
+            height: 30px;
+            overflow: hidden;
+        }
+
+        .address-bar-path .path-prefix {
+            font-size: 11px;
+            font-weight: 600;
+            color: rgba(39, 179, 153, 0.9);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding-right: 8px;
+            margin-right: 8px;
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .address-bar-path .path-text {
+            flex: 1;
+            min-width: 0;
+            font-size: 12px;
+            font-family: 'SF Mono', 'Monaco', 'Consolas', 'Courier New', monospace;
+            color: rgba(255, 255, 255, 0.85);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            cursor: default;
+            line-height: 22px;
+            user-select: all;
+        }
+
+        .address-bar-path .path-text.placeholder {
+            color: rgba(255, 255, 255, 0.35);
+            font-style: italic;
+            user-select: none;
+        }
+
+        .address-bar-path .path-copy-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            height: 24px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 4px;
+            color: rgba(255, 255, 255, 0.5);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+            padding: 0;
+        }
+
+        .address-bar-path .path-copy-btn:hover {
+            background: rgba(106, 36, 144, 0.3);
+            border-color: rgba(106, 36, 144, 0.5);
+            color: #fff;
+        }
+
+        .address-bar-path .path-copy-btn.copied {
+            background: rgba(39, 179, 153, 0.3);
+            border-color: rgba(39, 179, 153, 0.5);
+            color: #27B399;
+        }
+
+        .address-bar-path .path-copy-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .address-bar-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.5);
+            padding: 4px 10px;
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 12px;
+            white-space: nowrap;
+        }
+
+        .status-indicator .status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transition: background 0.3s ease;
+        }
+
+        .status-indicator.loading .status-dot {
+            background: #f5a623;
+            animation: pulse 1.2s ease-in-out infinite;
+        }
+
+        .status-indicator.running .status-dot {
+            background: #27B399;
+        }
+
+        .status-indicator.error .status-dot {
+            background: #e74c3c;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        .addr-action-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 30px;
+            height: 30px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            color: rgba(255, 255, 255, 0.6);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+            padding: 0;
+        }
+
+        .addr-action-btn:hover {
+            background: rgba(106, 36, 144, 0.3);
+            border-color: rgba(106, 36, 144, 0.5);
+            color: #fff;
+        }
+
+        .addr-action-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .viewer-container {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            min-height: 0;
+        }
+
+        .viewer-container iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: block;
+        }
+
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            gap: 20px;
+        }
+
+        .empty-icon {
+            font-size: 80px;
+            opacity: 0.6;
+        }
+
+        .empty-text {
+            font-size: 18px;
+            color: rgba(255, 255, 255, 0.6);
+            text-align: center;
+            max-width: 400px;
+            line-height: 1.6;
+        }
+
+        .loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(15, 12, 41, 0.9);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            z-index: 5;
+            transition: opacity 0.5s ease;
+        }
+
+        .loading-overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .spinner {
+            width: 48px;
+            height: 48px;
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-top-color: #27B399;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.7);
+            letter-spacing: 1px;
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                padding: 12px 16px;
+                gap: 8px;
+            }
+
+            .header-left {
+                gap: 10px;
+            }
+
+            .header-right {
+                gap: 8px;
+            }
+
+            .back-btn, .action-btn {
+                padding: 6px 12px;
+                font-size: 12px;
+            }
+
+            .project-title {
+                font-size: 15px;
+            }
+
+            .address-bar {
+                flex-wrap: wrap;
+                gap: 8px;
+                padding: 8px 12px;
+                min-height: auto;
+            }
+
+            .address-bar-icon {
+                order: 0;
+            }
+
+            .address-bar-path {
+                order: 2;
+                width: 100%;
+                min-width: 100%;
+            }
+
+            .address-bar-path .path-text {
+                white-space: normal;
+                word-break: break-all;
+                font-size: 11px;
+                line-height: 1.4;
+            }
+
+            .address-bar-path .path-prefix {
+                font-size: 10px;
+                padding-right: 6px;
+                margin-right: 6px;
+            }
+
+            .address-bar-actions {
+                order: 1;
+                width: 100%;
+                justify-content: space-between;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .header {
+                padding: 10px 12px;
+            }
+
+            .header-left {
+                gap: 8px;
+            }
+
+            .back-btn {
+                padding: 5px 10px;
+                font-size: 11px;
+            }
+
+            .action-btn {
+                padding: 5px 10px;
+                font-size: 11px;
+            }
+
+            .project-title {
+                font-size: 14px;
+            }
+
+            .address-bar {
+                padding: 6px 10px;
+                gap: 6px;
+            }
+
+            .address-bar-path {
+                padding: 3px 6px 3px 8px;
+                height: 28px;
+            }
+
+            .address-bar-path .path-text {
+                font-size: 10px;
+            }
+
+            .status-indicator {
+                font-size: 10px;
+                padding: 3px 8px;
+            }
+
+            .addr-action-btn {
+                width: 28px;
+                height: 28px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">
+            <a href="/View" class="back-btn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M19 12H5M12 19l-7-7 7-7"/>
+                </svg>
+                返回创建
+            </a>
+            <div class="project-title" id="projectTitle">VR漫游预览</div>
+        </div>
+        <div class="header-right">
+            <button class="action-btn secondary" onclick="openInNewTab()" id="openNewTabBtn" style="display:none;">新窗口打开</button>
+            <button class="action-btn" onclick="goToEdit()">编辑漫游</button>
+        </div>
+    </div>
+
+    <div class="address-bar" id="addressBar">
+        <div class="address-bar-icon">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="2" y1="12" x2="22" y2="12"></line>
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+            </svg>
+        </div>
+        <div class="address-bar-path">
+            <span class="path-prefix" id="pathPrefix">PATH</span>
+            <div class="path-text placeholder" id="pathText">未加载漫游项目</div>
+            <button class="path-copy-btn" id="pathCopyBtn" onclick="copyPath()" title="复制路径" disabled>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+            </button>
+        </div>
+        <div class="address-bar-actions">
+            <div class="status-indicator" id="statusIndicator">
+                <span class="status-dot"></span>
+                <span id="statusText">就绪</span>
+            </div>
+            <button class="addr-action-btn" id="openNewTabBtn2" onclick="openInNewTab()" title="新窗口打开" style="display:none;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                    <polyline points="15 3 21 3 21 9"></polyline>
+                    <line x1="10" y1="14" x2="21" y2="3"></line>
+                </svg>
+            </button>
+            <button class="addr-action-btn" onclick="toggleFullscreen()" title="全屏">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <div class="viewer-container" id="viewerContainer">
+        <div class="loading-overlay" id="loadingOverlay">
+            <div class="spinner"></div>
+            <div class="loading-text">正在加载漫游场景...</div>
+        </div>
+        <div class="empty-state" id="emptyState" style="display:none;">
+            <div class="empty-icon">🌐</div>
+            <div class="empty-text">
+                未检测到漫游项目<br>
+                请从作品创建页面选择图片并生成漫游
+            </div>
+            <a href="/View" class="action-btn" style="margin-top: 12px;">前往创建</a>
+        </div>
+        <iframe id="panoramaFrame" style="display:none;" allow="fullscreen; autoplay; xr-spatial-tracking" allowfullscreen></iframe>
+    </div>
+
+    <script>
+        function getQueryParam(name) {
+            const urlParams = new URLSearchParams(window.location.search);
+            return urlParams.get(name);
+        }
+
+        function copyPath() {
+            const pathTextEl = document.getElementById('pathText');
+            if (pathTextEl.classList.contains('placeholder')) return;
+            
+            const pathText = pathTextEl.textContent;
+            if (!pathText) return;
+            
+            const btn = document.getElementById('pathCopyBtn');
+            const originalHTML = btn.innerHTML;
+            
+            const doCopy = () => {
+                btn.classList.add('copied');
+                btn.innerHTML = `
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                `;
+                setTimeout(() => {
+                    btn.classList.remove('copied');
+                    btn.innerHTML = originalHTML;
+                }, 2000);
+            };
+            
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(pathText).then(doCopy).catch(fallbackCopy);
+            } else {
+                fallbackCopy();
+            }
+            
+            function fallbackCopy() {
+                const textArea = document.createElement('textarea');
+                textArea.value = pathText;
+                textArea.style.position = 'fixed';
+                textArea.style.left = '-9999px';
+                document.body.appendChild(textArea);
+                textArea.select();
+                try {
+                    document.execCommand('copy');
+                    doCopy();
+                } catch (e) {
+                    console.error('Copy failed:', e);
+                }
+                document.body.removeChild(textArea);
+            }
+        }
+
+        function formatTourPath(tourUrl) {
+            try {
+                let displayPath = tourUrl;
+                
+                if (tourUrl.startsWith('http://') || tourUrl.startsWith('https://')) {
+                    const urlObj = new URL(tourUrl);
+                    displayPath = urlObj.pathname;
+                }
+                
+                displayPath = decodeURIComponent(displayPath);
+                
+                if (!displayPath.endsWith('tour.html')) {
+                    displayPath = displayPath.replace(/\/?$/, '/') + 'tour.html';
+                }
+                
+                return displayPath;
+            } catch (e) {
+                try {
+                    return decodeURIComponent(tourUrl);
+                } catch (e2) {
+                    return tourUrl;
+                }
+            }
+        }
+
+        function updateStatus(type, text) {
+            const indicator = document.getElementById('statusIndicator');
+            const statusText = document.getElementById('statusText');
+            indicator.className = 'status-indicator' + (type ? ' ' + type : '');
+            statusText.textContent = text;
+        }
+
+        function openInNewTab() {
+            const tourUrl = getQueryParam('tour');
+            if (tourUrl) {
+                window.open(tourUrl, '_blank');
+            }
+        }
+
+        function goToEdit() {
+            const tourUrl = getQueryParam('tour');
+            const title = getQueryParam('title');
+            let url = '/Edit';
+            if (tourUrl || title) {
+                url += '?';
+                const params = [];
+                if (tourUrl) params.push('tour=' + encodeURIComponent(tourUrl));
+                if (title) params.push('title=' + encodeURIComponent(title));
+                url += params.join('&');
+            }
+            window.location.href = url;
+        }
+
+        function toggleFullscreen() {
+            const frame = document.getElementById('panoramaFrame');
+            if (!frame) return;
+            
+            if (document.fullscreenElement) {
+                document.exitFullscreen();
+            } else if (frame.requestFullscreen) {
+                frame.requestFullscreen();
+            } else if (frame.webkitRequestFullscreen) {
+                frame.webkitRequestFullscreen();
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const tourUrl = getQueryParam('tour');
+            const title = getQueryParam('title');
+            
+            if (title) {
+                document.getElementById('projectTitle').textContent = title;
+                document.title = title + ' - VR漫游预览';
+            }
+            
+            if (!tourUrl) {
+                document.getElementById('emptyState').style.display = 'flex';
+                document.getElementById('loadingOverlay').style.display = 'none';
+                document.getElementById('openNewTabBtn').style.display = 'none';
+                document.getElementById('openNewTabBtn2').style.display = 'none';
+                updateStatus('', '就绪');
+                return;
+            }
+            
+            // Populate address bar with path
+            const pathTextEl = document.getElementById('pathText');
+            const pathCopyBtn = document.getElementById('pathCopyBtn');
+            const formattedPath = formatTourPath(tourUrl);
+            pathTextEl.textContent = formattedPath;
+            pathTextEl.classList.remove('placeholder');
+            pathTextEl.title = formattedPath;
+            pathCopyBtn.disabled = false;
+            
+            const frame = document.getElementById('panoramaFrame');
+            const loadingOverlay = document.getElementById('loadingOverlay');
+            
+            frame.src = tourUrl;
+            frame.style.display = 'block';
+            document.getElementById('openNewTabBtn').style.display = 'inline-block';
+            document.getElementById('openNewTabBtn2').style.display = 'inline-flex';
+            
+            updateStatus('loading', '加载中');
+            
+            let loadTimeout = setTimeout(() => {
+                updateStatus('error', '加载超时');
+            }, 10000);
+            
+            frame.addEventListener('load', function() {
+                clearTimeout(loadTimeout);
+                loadingOverlay.classList.add('hidden');
+                updateStatus('running', '运行中');
+                setTimeout(() => {
+                    loadingOverlay.style.display = 'none';
+                }, 600);
+            });
+            
+            frame.addEventListener('error', function() {
+                clearTimeout(loadTimeout);
+                updateStatus('error', '加载失败');
+            });
+        });
+    </script>
+</body>
+</html>

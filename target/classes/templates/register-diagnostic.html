@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>注册功能诊断工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 32px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .card h2 {
+            color: #333;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #667eea;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            margin: 5px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+        
+        .result {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 16px;
+            margin-top: 16px;
+            border-left: 4px solid #667eea;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .status-success {
+            border-left-color: #28a745;
+            background: #d4edda;
+        }
+        
+        .status-error {
+            border-left-color: #dc3545;
+            background: #f8d7da;
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-left: 10px;
+            vertical-align: middle;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .test-form {
+            margin-top: 16px;
+        }
+        
+        .form-group {
+            margin-bottom: 12px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            color: #555;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+        
+        .status-badge.success {
+            background: #28a745;
+            color: white;
+        }
+        
+        .status-badge.error {
+            background: #dc3545;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 注册功能诊断工具</h1>
+        
+        <div class="grid">
+            <!-- 数据库连接测试 -->
+            <div class="card">
+                <h2>📊 数据库连接测试</h2>
+                <button class="btn" onclick="testDbConnection()">测试连接</button>
+                <div id="dbConnectionResult" class="result" style="display:none;"></div>
+            </div>
+            
+            <!-- 表结构检查 -->
+            <div class="card">
+                <h2>🏗️ 表结构检查</h2>
+                <button class="btn" onclick="checkTableStructure()">检查表结构</button>
+                <div id="tableStructureResult" class="result" style="display:none;"></div>
+            </div>
+            
+            <!-- 用户数据查询 -->
+            <div class="card">
+                <h2>👥 用户数据查询</h2>
+                <button class="btn" onclick="getAllUsers()">查询所有用户</button>
+                <div id="usersResult" class="result" style="display:none;"></div>
+            </div>
+            
+            <!-- 测试插入 -->
+            <div class="card">
+                <h2>✏️ 测试插入用户</h2>
+                <div class="test-form">
+                    <div class="form-group">
+                        <label>用户名（可选，留空自动生成）：</label>
+                        <input type="text" id="testUsername" placeholder="test_user_xxx">
+                    </div>
+                </div>
+                <button class="btn btn-success" onclick="testInsertUser()">插入测试用户</button>
+                <button class="btn btn-danger" onclick="cleanupTestUsers()">清理测试用户</button>
+                <div id="testInsertResult" class="result" style="display:none;"></div>
+            </div>
+        </div>
+        
+        <!-- 完整诊断报告 -->
+        <div class="card">
+            <h2>📋 完整诊断报告</h2>
+            <button class="btn" onclick="getFullReport()">生成完整报告</button>
+            <div id="fullReportResult" class="result" style="display:none;"></div>
+        </div>
+        
+        <!-- 实时注册测试 -->
+        <div class="card">
+            <h2>🧪 实时注册测试</h2>
+            <div class="test-form">
+                <div class="form-group">
+                    <label>用户名：</label>
+                    <input type="text" id="regUsername" placeholder="请输入用户名">
+                </div>
+                <div class="form-group">
+                    <label>密码：</label>
+                    <input type="password" id="regPassword" placeholder="请输入密码（至少6位）">
+                </div>
+                <div class="form-group">
+                    <label>邮箱：</label>
+                    <input type="email" id="regEmail" placeholder="请输入邮箱（可选）">
+                </div>
+                <div class="form-group">
+                    <label>手机：</label>
+                    <input type="text" id="regPhone" placeholder="请输入手机号（可选）">
+                </div>
+            </div>
+            <button class="btn btn-success" onclick="testRegister()">测试注册</button>
+            <div id="registerResult" class="result" style="display:none;"></div>
+        </div>
+    </div>
+    
+    <script>
+        // 显示结果
+        function showResult(elementId, data, isError = false) {
+            const element = document.getElementById(elementId);
+            element.style.display = 'block';
+            element.className = 'result ' + (isError ? 'status-error' : 'status-success');
+            
+            if (typeof data === 'object') {
+                element.textContent = JSON.stringify(data, null, 2);
+            } else {
+                element.textContent = data;
+            }
+        }
+        
+        // 显示加载状态
+        function showLoading(elementId) {
+            const element = document.getElementById(elementId);
+            element.style.display = 'block';
+            element.className = 'result';
+            element.innerHTML = '<span class="loading"></span> 加载中...';
+        }
+        
+        // 测试数据库连接
+        async function testDbConnection() {
+            showLoading('dbConnectionResult');
+            try {
+                const response = await fetch('/api/diagnostic/db-connection');
+                const data = await response.json();
+                showResult('dbConnectionResult', data, data.status === 'error');
+            } catch (error) {
+                showResult('dbConnectionResult', '请求失败: ' + error.message, true);
+            }
+        }
+        
+        // 检查表结构
+        async function checkTableStructure() {
+            showLoading('tableStructureResult');
+            try {
+                const response = await fetch('/api/diagnostic/user-table-structure');
+                const data = await response.json();
+                showResult('tableStructureResult', data, data.status === 'error');
+            } catch (error) {
+                showResult('tableStructureResult', '请求失败: ' + error.message, true);
+            }
+        }
+        
+        // 查询所有用户
+        async function getAllUsers() {
+            showLoading('usersResult');
+            try {
+                const response = await fetch('/api/diagnostic/users');
+                const data = await response.json();
+                showResult('usersResult', data, data.status === 'error');
+            } catch (error) {
+                showResult('usersResult', '请求失败: ' + error.message, true);
+            }
+        }
+        
+        // 测试插入用户
+        async function testInsertUser() {
+            showLoading('testInsertResult');
+            const username = document.getElementById('testUsername').value;
+            
+            try {
+                let url = '/api/diagnostic/test-insert';
+                if (username) {
+                    url += '?username=' + encodeURIComponent(username);
+                }
+                
+                const response = await fetch(url, { method: 'POST' });
+                const data = await response.json();
+                showResult('testInsertResult', data, data.status === 'error');
+            } catch (error) {
+                showResult('testInsertResult', '请求失败: ' + error.message, true);
+            }
+        }
+        
+        // 清理测试用户
+        async function cleanupTestUsers() {
+            showLoading('testInsertResult');
+            try {
+                const response = await fetch('/api/diagnostic/test-cleanup', { method: 'DELETE' });
+                const data = await response.json();
+                showResult('testInsertResult', data, data.status === 'error');
+            } catch (error) {
+                showResult('testInsertResult', '请求失败: ' + error.message, true);
+            }
+        }
+        
+        // 获取完整报告
+        async function getFullReport() {
+            showLoading('fullReportResult');
+            try {
+                const response = await fetch('/api/diagnostic/full-report');
+                const data = await response.json();
+                showResult('fullReportResult', data, false);
+            } catch (error) {
+                showResult('fullReportResult', '请求失败: ' + error.message, true);
+            }
+        }
+        
+        // 测试注册
+        async function testRegister() {
+            const username = document.getElementById('regUsername').value;
+            const password = document.getElementById('regPassword').value;
+            const email = document.getElementById('regEmail').value;
+            const phone = document.getElementById('regPhone').value;
+            
+            if (!username || !password) {
+                alert('请填写用户名和密码');
+                return;
+            }
+            
+            showLoading('registerResult');
+            
+            try {
+                const formData = new FormData();
+                formData.append('username', username);
+                formData.append('password', password);
+                if (email) formData.append('email', email);
+                if (phone) formData.append('phone', phone);
+                
+                const response = await fetch('/api/auth/register', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                // 检查是否是重定向
+                if (response.redirected) {
+                    showResult('registerResult', {
+                        status: 'redirected',
+                        message: '注册请求已处理，页面被重定向到: ' + response.url,
+                        note: '请检查 RegisterResult 页面查看结果'
+                    }, false);
+                } else {
+                    const text = await response.text();
+                    showResult('registerResult', {
+                        status: response.status,
+                        statusText: response.statusText,
+                        body: text
+                    }, !response.ok);
+                }
+            } catch (error) {
+                showResult('registerResult', '请求失败: ' + error.message, true);
+            }
+        }
+        
+        // 页面加载时自动运行诊断
+        window.addEventListener('load', function() {
+            console.log('诊断工具已加载');
+        });
+    </script>
+</body>
+</html>

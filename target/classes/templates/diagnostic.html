@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VR全景平台 - 系统诊断</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            font-size: 32px;
+        }
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .card h2 {
+            color: #333;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+        .test-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            margin: 10px 0;
+            background: #f8f9fa;
+            border-radius: 5px;
+        }
+        .test-item a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: bold;
+        }
+        .test-item a:hover {
+            text-decoration: underline;
+        }
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background: #764ba2;
+        }
+        .result {
+            margin-top: 15px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        .success {
+            color: #28a745;
+            font-weight: bold;
+        }
+        .error {
+            color: #dc3545;
+            font-weight: bold;
+        }
+        .info {
+            color: #17a2b8;
+        }
+        .links {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .link-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            transition: transform 0.3s;
+        }
+        .link-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+        .link-card a {
+            display: block;
+            color: #667eea;
+            text-decoration: none;
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .link-card p {
+            color: #666;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏥 VR全景平台 - 系统诊断工具</h1>
+        
+        <div class="card">
+            <h2>📊 系统状态检�?/h2>
+            <div class="test-item">
+                <span>健康检�?/span>
+                <button onclick="testHealth()">测试</button>
+            </div>
+            <div class="test-item">
+                <span>数据库连接测�?/span>
+                <button onclick="testDatabase()">测试</button>
+            </div>
+            <div id="systemResult" class="result" style="display:none;"></div>
+        </div>
+
+        <div class="card">
+            <h2>🔗 快速导�?/h2>
+            <div class="links">
+                <div class="link-card">
+                    <a href="/Register">📝 注册页面</a>
+                    <p>正确的注册页面访问路�?/p>
+                </div>
+                <div class="link-card">
+                    <a href="/Login">🔐 登录页面</a>
+                    <p>用户登录入口</p>
+                </div>
+                <div class="link-card">
+                    <a href="/">🏠 首页</a>
+                    <p>平台首页</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>📋 常见问题排查</h2>
+            <div class="test-item">
+                <span>1. 访问路径是否正确�?/span>
+                <span class="info">应使�?/Register 而非 /Register.html</span>
+            </div>
+            <div class="test-item">
+                <span>2. 浏览器缓存是否清除？</span>
+                <button onclick="clearCache()">清除缓存提示</button>
+            </div>
+            <div class="test-item">
+                <span>3. 查看浏览器控制台</span>
+                <span class="info">按F12打开开发者工具查看错�?/span>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>🧪 注册功能测试</h2>
+            <div class="test-item">
+                <span>测试注册接口（模拟请求）</span>
+                <button onclick="testRegister()">测试注册</button>
+            </div>
+            <div id="registerResult" class="result" style="display:none;"></div>
+        </div>
+    </div>
+
+    <script>
+        // 健康检�?        async function testHealth() {
+            const resultDiv = document.getElementById('systemResult');
+            resultDiv.style.display = 'block';
+            resultDiv.innerHTML = '<span class="info">正在测试...</span>';
+            
+            try {
+                const response = await fetch('/api/diagnostic/health');
+                const result = await response.json();
+                
+                if (result.code === 200) {
+                    resultDiv.innerHTML = '<span class="success">�?系统状态正�?/span>\n\n' + 
+                        JSON.stringify(result, null, 2);
+                } else {
+                    resultDiv.innerHTML = '<span class="error">�?系统异常</span>\n\n' + 
+                        JSON.stringify(result, null, 2);
+                }
+            } catch (error) {
+                resultDiv.innerHTML = '<span class="error">�?请求失败</span>\n\n' + 
+                    '错误信息: ' + error.message;
+            }
+        }
+
+        // 数据库测�?        async function testDatabase() {
+            const resultDiv = document.getElementById('systemResult');
+            resultDiv.style.display = 'block';
+            resultDiv.innerHTML = '<span class="info">正在测试数据库连�?..</span>';
+            
+            try {
+                const response = await fetch('/api/diagnostic/db-test');
+                const result = await response.json();
+                
+                if (result.code === 200) {
+                    resultDiv.innerHTML = '<span class="success">�?数据库连接正�?/span>\n\n' + 
+                        JSON.stringify(result, null, 2);
+                } else {
+                    resultDiv.innerHTML = '<span class="error">�?数据库连接失�?/span>\n\n' + 
+                        JSON.stringify(result, null, 2);
+                }
+            } catch (error) {
+                resultDiv.innerHTML = '<span class="error">�?请求失败</span>\n\n' + 
+                    '错误信息: ' + error.message;
+            }
+        }
+
+        // 测试注册
+        async function testRegister() {
+            const resultDiv = document.getElementById('registerResult');
+            resultDiv.style.display = 'block';
+            resultDiv.innerHTML = '<span class="info">正在测试注册接口...</span>';
+            
+            const testData = {
+                firstname: '测试',
+                lastname: '用户',
+                username: 'testuser_' + Date.now(),
+                email: 'test' + Date.now() + '@example.com',
+                password: 'Test123456',
+                confirmPassword: 'Test123456',
+                organization: '测试组织',
+                location: '北京',
+                subject: '测试用�?,
+                message: '这是一个测试注�?
+            };
+            
+            try {
+                const response = await fetch('/api/user/register', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(testData)
+                });
+                
+                const result = await response.json();
+                
+                if (result.code === 200) {
+                    resultDiv.innerHTML = '<span class="success">�?注册成功</span>\n\n' + 
+                        '测试数据:\n' + JSON.stringify(testData, null, 2) + '\n\n' +
+                        '响应结果:\n' + JSON.stringify(result, null, 2);
+                } else {
+                    resultDiv.innerHTML = '<span class="error">�?注册失败</span>\n\n' + 
+                        '测试数据:\n' + JSON.stringify(testData, null, 2) + '\n\n' +
+                        '响应结果:\n' + JSON.stringify(result, null, 2);
+                }
+            } catch (error) {
+                resultDiv.innerHTML = '<span class="error">�?请求失败</span>\n\n' + 
+                    '错误信息: ' + error.message + '\n\n' +
+                    '测试数据:\n' + JSON.stringify(testData, null, 2);
+            }
+        }
+
+        // 清除缓存提示
+        function clearCache() {
+            alert('请按以下步骤清除浏览器缓存：\n\n' +
+                  '1. �?F12 打开开发者工具\n' +
+                  '2. 右键点击浏览器刷新按钮\n' +
+                  '3. 选择"清空缓存并硬性重新加�?\n\n' +
+                  '或者：\n' +
+                  '1. �?Ctrl+Shift+Delete\n' +
+                  '2. 选择清除缓存\n' +
+                  '3. 重新加载页面');
+        }
+
+        // 页面加载时自动测�?        window.onload = function() {
+            console.log('VR全景平台诊断工具已加�?);
+            console.log('请使用上方按钮进行各项测�?);
+        };
+    </script>
+    <!-- ��֤�����ű� -->
+    <script src='/js/auth-guard.js'></script>
+</body>
+</html>

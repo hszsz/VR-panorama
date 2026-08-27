@@ -1,0 +1,1985 @@
+﻿<!doctype html>
+<html lang="ja" class="is-loading has-no-js is-first-load" data-has-media-hero="true" data-has-plain-media-hero="false" data-post-is-translated="false" data-template="">
+
+<!-- Mirrored from VRpano.com/disciplines/event?lang=ja by HTTrack Website Copier/3.x [XR&CO'2014], Sun, 11 May 2025 12:00:12 GMT -->
+<!-- Added by HTTrack --><meta http-equiv="content-type" content="text/html;charset=UTF-8" /><!-- /Added by HTTrack -->
+<head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <link rel="apple-touch-icon" sizes="180x180" href="themes/VRpano/static/assets/images/favicons/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="themes/VRpano/static/assets/images/favicons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="themes/VRpano/static/assets/images/favicons/favicon-16x16.png">
+    <link rel="manifest" href="themes/VRpano/static/site.webmanifest">
+    <link rel="mask-icon" href="themes/VRpano/static/assets/images/favicons/safari-pinned-tab.svg" color="#000000">
+    <meta name="msapplication-TileColor" content="#000000">
+    <meta name="theme-color" content="#000000">
+
+    <meta name='robots' content='index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1' />
+<link rel="alternate" hreflang="en" href="disciplines/event" />
+<link rel="alternate" hreflang="x-default" href="disciplines/event" />
+
+	<!-- This site is optimized with the Yoast SEO plugin v21.9.1 - https://yoast.com/wordpress/plugins/seo/ -->
+	<title>Event Based Architecture &amp; Event Implementation | VRpano</title>
+	<meta name="description" content="From global traditions like the Olympics to one-time events like Major League Baseball’s London Game, we dream up and deliver marquee events of all shapes and sizes." />
+	<link rel="canonical" href="disciplines/event" />
+	<meta property="og:locale" content="ja_JP" />
+	<meta property="og:type" content="article" />
+	<meta property="og:title" content="Event Based Architecture &amp; Event Implementation | VRpano" />
+	<meta property="og:description" content="From global traditions like the Olympics to one-time events like Major League Baseball’s London Game, we dream up and deliver marquee events of all shapes and sizes." />
+	<meta property="og:url" content="disciplines/event?lang=ja" />
+	<meta property="og:site_name" content="VRpano" />
+	<meta property="article:publisher" content="https://www.facebook.com/VRpano" />
+	<meta property="article:modified_time" content="2025-04-16T17:26:23+00:00" />
+	<meta property="og:image" content="uploads/2023/03/VRpano_Venues_SBLVII_AZ-1182.jpg" />
+	<meta property="og:image:width" content="1920" />
+	<meta property="og:image:height" content="1080" />
+	<meta property="og:image:type" content="image/jpeg" />
+	<meta name="twitter:card" content="summary_large_image" />
+	<meta name="twitter:site" content="@VRpano" />
+	<meta name="twitter:label1" content="Est. reading time" />
+	<meta name="twitter:data1" content="1 minute" />
+	<script type="application/ld+json" class="yoast-schema-graph">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"disciplines/event?lang=ja","url":"disciplines/event?lang=ja","name":"Event Based Architecture & Event Implementation | VRpano","isPartOf":{"@id":"?lang=ja#website"},"primaryImageOfPage":{"@id":"disciplines/event?lang=ja#primaryimage"},"image":{"@id":"disciplines/event?lang=ja#primaryimage"},"thumbnailUrl":"uploads/2023/03/VRpano_Venues_SBLVII_AZ-1182.jpg","datePublished":"2017-10-23T14:22:46+00:00","dateModified":"2025-04-16T17:26:23+00:00","description":"From global traditions like the Olympics to one-time events like Major League Baseball’s London Game, we dream up and deliver marquee events of all shapes and sizes.","breadcrumb":{"@id":"disciplines/event?lang=ja#breadcrumb"},"inLanguage":"ja","potentialAction":[{"@type":"ReadAction","target":["disciplines/event?lang=ja"]}]},{"@type":"ImageObject","inLanguage":"ja","@id":"disciplines/event?lang=ja#primaryimage","url":"uploads/2023/03/VRpano_Venues_SBLVII_AZ-1182.jpg","contentUrl":"uploads/2023/03/VRpano_Venues_SBLVII_AZ-1182.jpg","width":1920,"height":1080},{"@type":"BreadcrumbList","@id":"disciplines/event?lang=ja#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"?lang=ja"},{"@type":"ListItem","position":2,"name":"Disciplines","item":"disciplines?lang=ja"},{"@type":"ListItem","position":3,"name":"Event"}]},{"@type":"WebSite","@id":"?lang=ja#website","url":"?lang=ja","name":"VRpano","description":"","potentialAction":[{"@type":"SearchAction","target":{"@type":"EntryPoint","urlTemplate":"?lang=ja?s={search_term_string}"},"query-input":"必须 name=search_term_string"}],"inLanguage":"ja"}]}</script>
+	<!-- / Yoast SEO plugin. -->
+
+
+<style id='classic-theme-styles-inline-css' type='text/css'>
+/*! This file is auto-generated */
+.wp-block-button__link{color:#fff;background-color:#32373c;border-radius:9999px;box-shadow:none;text-decoration:none;padding:calc(.667em + 2px) calc(1.333em + 2px);font-size:1.125em}.wp-block-file__button{background:#32373c;color:#fff;text-decoration:none}
+</style>
+<style id='global-styles-inline-css' type='text/css'>
+body{--wp--preset--color--black: #000000;--wp--preset--color--cyan-bluish-gray: #abb8c3;--wp--preset--color--white: #ffffff;--wp--preset--color--pale-pink: #f78da7;--wp--preset--color--vivid-red: #cf2e2e;--wp--preset--color--luminous-vivid-orange: #ff6900;--wp--preset--color--luminous-vivid-amber: #fcb900;--wp--preset--color--light-green-cyan: #7bdcb5;--wp--preset--color--vivid-green-cyan: #00d084;--wp--preset--color--pale-cyan-blue: #8ed1fc;--wp--preset--color--vivid-cyan-blue: #0693e3;--wp--preset--color--vivid-purple: #9b51e0;--wp--preset--gradient--vivid-cyan-blue-to-vivid-purple: linear-gradient(135deg,rgba(6,147,227,1) 0%,rgb(155,81,224) 100%);--wp--preset--gradient--light-green-cyan-to-vivid-green-cyan: linear-gradient(135deg,rgb(122,220,180) 0%,rgb(0,208,130) 100%);--wp--preset--gradient--luminous-vivid-amber-to-luminous-vivid-orange: linear-gradient(135deg,rgba(252,185,0,1) 0%,rgba(255,105,0,1) 100%);--wp--preset--gradient--luminous-vivid-orange-to-vivid-red: linear-gradient(135deg,rgba(255,105,0,1) 0%,rgb(207,46,46) 100%);--wp--preset--gradient--very-light-gray-to-cyan-bluish-gray: linear-gradient(135deg,rgb(238,238,238) 0%,rgb(169,184,195) 100%);--wp--preset--gradient--cool-to-warm-spectrum: linear-gradient(135deg,rgb(74,234,220) 0%,rgb(151,120,209) 20%,rgb(207,42,186) 40%,rgb(238,44,130) 60%,rgb(251,105,98) 80%,rgb(254,248,76) 100%);--wp--preset--gradient--blush-light-purple: linear-gradient(135deg,rgb(255,206,236) 0%,rgb(152,150,240) 100%);--wp--preset--gradient--blush-bordeaux: linear-gradient(135deg,rgb(254,205,165) 0%,rgb(254,45,45) 50%,rgb(107,0,62) 100%);--wp--preset--gradient--luminous-dusk: linear-gradient(135deg,rgb(255,203,112) 0%,rgb(199,81,192) 50%,rgb(65,88,208) 100%);--wp--preset--gradient--pale-ocean: linear-gradient(135deg,rgb(255,245,203) 0%,rgb(182,227,212) 50%,rgb(51,167,181) 100%);--wp--preset--gradient--electric-grass: linear-gradient(135deg,rgb(202,248,128) 0%,rgb(113,206,126) 100%);--wp--preset--gradient--midnight: linear-gradient(135deg,rgb(2,3,129) 0%,rgb(40,116,252) 100%);--wp--preset--font-size--small: 13px;--wp--preset--font-size--medium: 20px;--wp--preset--font-size--large: 36px;--wp--preset--font-size--x-large: 42px;--wp--preset--spacing--20: 0.44rem;--wp--preset--spacing--30: 0.67rem;--wp--preset--spacing--40: 1rem;--wp--preset--spacing--50: 1.5rem;--wp--preset--spacing--60: 2.25rem;--wp--preset--spacing--70: 3.38rem;--wp--preset--spacing--80: 5.06rem;--wp--preset--shadow--natural: 6px 6px 9px rgba(0, 0, 0, 0.2);--wp--preset--shadow--deep: 12px 12px 50px rgba(0, 0, 0, 0.4);--wp--preset--shadow--sharp: 6px 6px 0px rgba(0, 0, 0, 0.2);--wp--preset--shadow--outlined: 6px 6px 0px -3px rgba(255, 255, 255, 1), 6px 6px rgba(0, 0, 0, 1);--wp--preset--shadow--crisp: 6px 6px 0px rgba(0, 0, 0, 1);}:where(.is-layout-flex){gap: 0.5em;}:where(.is-layout-grid){gap: 0.5em;}body .is-layout-flex{display: flex;}body .is-layout-flex{flex-wrap: wrap;align-items: center;}body .is-layout-flex > *{margin: 0;}body .is-layout-grid{display: grid;}body .is-layout-grid > *{margin: 0;}:where(.wp-block-columns.is-layout-flex){gap: 2em;}:where(.wp-block-columns.is-layout-grid){gap: 2em;}:where(.wp-block-post-template.is-layout-flex){gap: 1.25em;}:where(.wp-block-post-template.is-layout-grid){gap: 1.25em;}.has-black-color{color: var(--wp--preset--color--black) !important;}.has-cyan-bluish-gray-color{color: var(--wp--preset--color--cyan-bluish-gray) !important;}.has-white-color{color: var(--wp--preset--color--white) !important;}.has-pale-pink-color{color: var(--wp--preset--color--pale-pink) !important;}.has-vivid-red-color{color: var(--wp--preset--color--vivid-red) !important;}.has-luminous-vivid-orange-color{color: var(--wp--preset--color--luminous-vivid-orange) !important;}.has-luminous-vivid-amber-color{color: var(--wp--preset--color--luminous-vivid-amber) !important;}.has-light-green-cyan-color{color: var(--wp--preset--color--light-green-cyan) !important;}.has-vivid-green-cyan-color{color: var(--wp--preset--color--vivid-green-cyan) !important;}.has-pale-cyan-blue-color{color: var(--wp--preset--color--pale-cyan-blue) !important;}.has-vivid-cyan-blue-color{color: var(--wp--preset--color--vivid-cyan-blue) !important;}.has-vivid-purple-color{color: var(--wp--preset--color--vivid-purple) !important;}.has-black-background-color{background-color: var(--wp--preset--color--black) !important;}.has-cyan-bluish-gray-background-color{background-color: var(--wp--preset--color--cyan-bluish-gray) !important;}.has-white-background-color{background-color: var(--wp--preset--color--white) !important;}.has-pale-pink-background-color{background-color: var(--wp--preset--color--pale-pink) !important;}.has-vivid-red-background-color{background-color: var(--wp--preset--color--vivid-red) !important;}.has-luminous-vivid-orange-background-color{background-color: var(--wp--preset--color--luminous-vivid-orange) !important;}.has-luminous-vivid-amber-background-color{background-color: var(--wp--preset--color--luminous-vivid-amber) !important;}.has-light-green-cyan-background-color{background-color: var(--wp--preset--color--light-green-cyan) !important;}.has-vivid-green-cyan-background-color{background-color: var(--wp--preset--color--vivid-green-cyan) !important;}.has-pale-cyan-blue-background-color{background-color: var(--wp--preset--color--pale-cyan-blue) !important;}.has-vivid-cyan-blue-background-color{background-color: var(--wp--preset--color--vivid-cyan-blue) !important;}.has-vivid-purple-background-color{background-color: var(--wp--preset--color--vivid-purple) !important;}.has-black-border-color{border-color: var(--wp--preset--color--black) !important;}.has-cyan-bluish-gray-border-color{border-color: var(--wp--preset--color--cyan-bluish-gray) !important;}.has-white-border-color{border-color: var(--wp--preset--color--white) !important;}.has-pale-pink-border-color{border-color: var(--wp--preset--color--pale-pink) !important;}.has-vivid-red-border-color{border-color: var(--wp--preset--color--vivid-red) !important;}.has-luminous-vivid-orange-border-color{border-color: var(--wp--preset--color--luminous-vivid-orange) !important;}.has-luminous-vivid-amber-border-color{border-color: var(--wp--preset--color--luminous-vivid-amber) !important;}.has-light-green-cyan-border-color{border-color: var(--wp--preset--color--light-green-cyan) !important;}.has-vivid-green-cyan-border-color{border-color: var(--wp--preset--color--vivid-green-cyan) !important;}.has-pale-cyan-blue-border-color{border-color: var(--wp--preset--color--pale-cyan-blue) !important;}.has-vivid-cyan-blue-border-color{border-color: var(--wp--preset--color--vivid-cyan-blue) !important;}.has-vivid-purple-border-color{border-color: var(--wp--preset--color--vivid-purple) !important;}.has-vivid-cyan-blue-to-vivid-purple-gradient-background{background: var(--wp--preset--gradient--vivid-cyan-blue-to-vivid-purple) !important;}.has-light-green-cyan-to-vivid-green-cyan-gradient-background{background: var(--wp--preset--gradient--light-green-cyan-to-vivid-green-cyan) !important;}.has-luminous-vivid-amber-to-luminous-vivid-orange-gradient-background{background: var(--wp--preset--gradient--luminous-vivid-amber-to-luminous-vivid-orange) !important;}.has-luminous-vivid-orange-to-vivid-red-gradient-background{background: var(--wp--preset--gradient--luminous-vivid-orange-to-vivid-red) !important;}.has-very-light-gray-to-cyan-bluish-gray-gradient-background{background: var(--wp--preset--gradient--very-light-gray-to-cyan-bluish-gray) !important;}.has-cool-to-warm-spectrum-gradient-background{background: var(--wp--preset--gradient--cool-to-warm-spectrum) !important;}.has-blush-light-purple-gradient-background{background: var(--wp--preset--gradient--blush-light-purple) !important;}.has-blush-bordeaux-gradient-background{background: var(--wp--preset--gradient--blush-bordeaux) !important;}.has-luminous-dusk-gradient-background{background: var(--wp--preset--gradient--luminous-dusk) !important;}.has-pale-ocean-gradient-background{background: var(--wp--preset--gradient--pale-ocean) !important;}.has-electric-grass-gradient-background{background: var(--wp--preset--gradient--electric-grass) !important;}.has-midnight-gradient-background{background: var(--wp--preset--gradient--midnight) !important;}.has-small-font-size{font-size: var(--wp--preset--font-size--small) !important;}.has-medium-font-size{font-size: var(--wp--preset--font-size--medium) !important;}.has-large-font-size{font-size: var(--wp--preset--font-size--large) !important;}.has-x-large-font-size{font-size: var(--wp--preset--font-size--x-large) !important;}
+.wp-block-navigation a:where(:not(.wp-element-button)){color: inherit;}
+:where(.wp-block-post-template.is-layout-flex){gap: 1.25em;}:where(.wp-block-post-template.is-layout-grid){gap: 1.25em;}
+:where(.wp-block-columns.is-layout-flex){gap: 2em;}:where(.wp-block-columns.is-layout-grid){gap: 2em;}
+.wp-block-pullquote{font-size: 1.5em;line-height: 1.6;}
+</style>
+<link rel="stylesheet" id="wpml-blocks-css" type="text/css" href="plugins/sitepress-multilingual-cms/dist/css/blocks/styles.css?ver=4.6.12">
+<link rel="stylesheet" id="theme-app-css" type="text/css" href="themes/VRpano/static/assets/styles/main.css?ver=0.0.0+1743087825735">
+<script type="text/javascript" id="wpml-cookie-js-extra">
+/* <![CDATA[ */
+var wpml_cookies = {"wp-wpml_current_language":{"value":"ja","expires":1,"path":"\/"}};
+var wpml_cookies = {"wp-wpml_current_language":{"value":"ja","expires":1,"path":"\/"}};
+/* ]]> */
+</script>
+<script type="text/javascript" src="plugins/sitepress-multilingual-cms/res/js/cookies/language-cookie.js?ver=4.6.12" id="wpml-cookie-js" defer="defer" data-wp-strategy="defer"></script>
+<script type="text/javascript" src="themes/VRpano/static/assets/scripts/vendors.js?ver=0.0.0+1743087825735" id="theme-vendors-js" defer="defer" data-wp-strategy="defer"></script>
+<script type="text/javascript" src="themes/VRpano/static/assets/scripts/app.js?ver=0.0.0+1743087825735" id="theme-app-js" defer="defer" data-wp-strategy="defer"></script>
+<meta name="generator" content="WPML ver:4.6.12 stt:5,59,1,4,27,28,29,2;" />
+
+
+    </head>
+<body  class="app_discipline-template-default single single-app_discipline postid-122" data-module-load data-load-rules-paths="{&quot;home&quot;:&quot;\/&quot;,&quot;projects-listing&quot;:&quot;\/portfolio&quot;,&quot;team-listing&quot;:&quot;\/staff&quot;,&quot;leadership-listing&quot;:&quot;\/leadership&quot;,&quot;founders-listing&quot;:&quot;\/founders&quot;,&quot;office-detail&quot;:&quot;\/office&quot;,&quot;project-detail&quot;:&quot;\/projects&quot;,&quot;project-preview&quot;:&quot;\/preview&quot;,&quot;project-showcase&quot;:&quot;\/showcases&quot;,&quot;team-detail&quot;:&quot;\/team&quot;,&quot;article-detail&quot;:&quot;\/article&quot;,&quot;discipline-detail&quot;:&quot;\/disciplines&quot;,&quot;collection-detail&quot;:&quot;\/collections&quot;,&quot;explore&quot;:&quot;\/explore&quot;,&quot;contact&quot;:&quot;\/contact&quot;,&quot;insights&quot;:&quot;\/news&quot;,&quot;careers&quot;:&quot;\/careers&quot;,&quot;search&quot;:&quot;\/search&quot;}">
+    <div class="c-loader"></div>
+
+    <div data-load-container class="transition-default">
+        <div data-module-scroll="main">
+                            <header>
+    <!-- Skip to main content -->
+    <div class="c-skip-link" data-module-skip-link>
+        
+
+
+
+
+
+
+
+<button class="c-button -primary -with-icon" data-skip-link="button">
+                                        <span class="c-button_icon">↳</span>
+                    
+        <span class="c-button_label">
+            Go to main content
+        </span>
+    </button>
+    </div>
+
+
+    <div class="c-header" data-module-header>
+        
+
+    
+
+
+
+
+
+<a  class="c-VRpano-logo c-header_logo" href="" aria-label="VRpano">       
+    <span class="c-VRpano-logo_small" aria-hidden="true">
+        
+
+
+
+
+    <span class="o-icon">
+        <svg class="svg-logo-small" focusable="false" aria-hidden="true">
+            <use xlink:href="themes/VRpano/static/assets/svgs/sprite.svg#logo-small"></use>
+        </svg>
+    </span>
+    </span>         
+
+    <svg class="c-VRpano-logo_wide" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1376 154.97797">
+        <g>
+            <path d="M1361.68994,3.00317c-8.02991,0-14.37,6.52185-14.37,14.29871v.08972c0,7.77679,6.27002,14.20898,14.30005,14.20898,8.04004,0,14.38-6.52179,14.38-14.29871v-.0896c0-7.77692-6.27002-14.20911-14.31006-14.20911ZM1374.32996,17.30188c0,6.99249-5.5199,12.70752-12.72998,12.70752s-12.63-5.64783-12.63-12.64032v-.0896c0-6.99249,5.51001-12.70746,12.71997-12.70746s12.64001,5.64777,12.64001,12.64026v.0896Z" style="stroke-width: 0px;"/>
+            <path d="M1365.21997,19.04999c1.94006-.71716,3.28003-2.26361,3.28003-4.70636v-.08972c0-1.34473-.44995-2.48773-1.27002-3.31689-1.06995-1.05341-2.66003-1.65851-4.70996-1.65851h-6.77002v15.21759h3.37v-4.9082h2.66003l3.23999,4.9082h3.92993l-3.72998-5.44611ZM1365.10999,14.52283c0,1.27747-.92004,2.17395-2.60999,2.17395h-3.38v-4.45996h3.29004c1.66992,0,2.69995.76196,2.69995,2.21881v.0672Z" style="stroke-width: 0px;"/>
+        </g>
+        <path d="M1203.56006,110.58c6.15991,39.153,51.04993,43.38899,70.17993,43.38899,21.39001,0,71.12-4.72899,71.12-48.67799,0-26.2894-23.85999-35.8817-47.20996-41.776-5.13-1.2774-10.25-2.398-15.13-3.4514-19.27002-4.191-34.46997-7.4631-34.46997-17.8846s11.69995-14.4332,22.63-14.4332c6.31995,0,17.85999,1.0085,24.25,7.7097,2.63,2.7566,4.05994,6.1632,4.23999,10.1077l39.48999-6.2305c-5.41003-28.5526-37.97009-38.68276-64.48999-38.68276-33.08008,0-66.46008,13.62636-66.46008,44.03916,0,26.0201,22.93005,35.4555,47.68005,41.7756,4.17993,1.0534,8.34998,1.9947,12.39001,2.936,19.89001,4.5047,36.73999,8.3372,36.73999,20.50629,0,12.17001-14.58997,16.944-28.26001,16.944-20.93005,0-31.44995-7.306-33.01001-22.995l-39.72998,6.701.04004.023Z" style="stroke-width: 0px;"/>
+        <path d="M1034.41003,3.048v83.7977c0,44.4653,23.88,67.9523,69.03992,67.9523,45.15002,0,69.91003-23.86801,69.91003-69.05051V3.048h-39.72998v84.0218c0,21.2242-10.56006,32.9002-29.73999,32.9002-19.17004,0-29.72998-12.371-29.72998-33.9759V3.048h-39.75Z" style="stroke-width: 0px;"/>
+        <path d="M923.65399.00024c-45.30774.00549-80.81702,34.04681-80.81702,77.49976v.42578c0,43.21021,35.31403,77.05219,80.38202,77.05219s80.80103-34.02197,80.80103-77.47797v-.44818C1004.02002,33.84534,968.73975.00574,923.65399.00024ZM964.06799,77.92578c0,24.07019-17.36597,42.24622-40.40302,42.24622h-.02197c-22.79102,0-40.62598-18.73602-40.62598-42.672v-.44818c0-24.07031,17.27698-42.22394,40.20197-42.22394s40.849,18.75873,40.849,42.67212v.42578Z" style="stroke-width: 0px;"/>
+        <polygon points="713.90503 3.048 713.90503 151.974 826.922 151.974 826.922 118.222 753.013 118.222 753.013 3.048 713.927 3.048 713.90503 3.048" style="stroke-width: 0px;"/>
+        <path d="M535.15002,3.048v83.7977c0,44.4653,23.862,67.9523,69.04199,67.9523s69.91199-23.86801,69.91199-69.05051V3.048h-39.73303v84.0218c0,21.2242-10.55798,32.9002-29.73297,32.9002-19.17401,0-29.73297-12.371-29.73297-33.9759V3.048h-39.755Z" style="stroke-width: 0px;"/>
+        <path d="M439.67804,3.04797h-76.87701v148.92603h39.10797v-43.45599h35.604c39.48804,0,64.01904-20.37244,64.01904-53.18329v-.42584c0-31.98157-23.70605-51.8609-61.854-51.8609ZM462.44702,57.28461c0,12.97638-10.13501,21.3808-25.80499,21.3808h-34.73303v-43.38922h34.51001c16.54102,0,26.02802,7.86652,26.02802,21.58252v.4259Z" style="stroke-width: 0px;"/>
+        <path d="M248.914,0h-.02301c-45.31396,0-80.80597,34.04352-80.80597,77.5v.42578c0,43.21021,35.31396,77.05219,80.38196,77.05219s80.82806-34.02197,80.82806-77.47797v-.44818C329.29504,33.8418,293.98199,0,248.914,0ZM289.33899,77.92578c0,24.07019-17.367,42.24622-40.40295,42.24622h-.02203c-22.79102,0-40.62701-18.73602-40.62701-42.672v-.44818c0-24.07031,17.27802-42.22394,40.20203-42.22394s40.84998,18.75873,40.84998,42.67212v.42578Z" style="stroke-width: 0px;"/>
+        <path d="M76.85492,3.04797H0v148.92603h39.086v-43.45599h35.6037c39.4873,0,64.01929-20.37244,64.01929-53.18329v-.42584c0-31.98157-23.70599-51.8609-61.85406-51.8609ZM99.62341,57.28461c0,12.97638-10.13422,21.3808-25.80432,21.3808h-34.73309v-43.38922h34.50989c16.54071,0,26.02753,7.86652,26.02753,21.58252v.4259Z" style="stroke-width: 0px;"/>
+    </svg>
+</a>
+        <button class="c-header_burger" data-header="menu-toggler" aria-label="メインメニューを開く/閉じる"></button>
+
+        <div class="c-header_backdrop"></div>
+    </div>
+
+        <nav class="c-quicknav" data-module-quicknav data-scroll data-scroll-repeat data-scroll-call="onInview, Quicknav" data-scroll-call-self>
+        <ul class="c-quicknav_list">
+                                <li class="c-quicknav_item" style="--index: 1;">
+                <a
+                    class="c-quicknav_link "
+                    href="explore?lang=ja"
+                    target="_self"                                    >Explore</a>
+            </li>
+                                <li class="c-quicknav_item" style="--index: 2;">
+                <a
+                    class="c-quicknav_link "
+                    href="sustainability?lang=ja"
+                    target="_self"                                    >sustainability</a>
+            </li>
+                                <li class="c-quicknav_item" style="--index: 3;">
+                <a
+                    class="c-quicknav_link "
+                    href="portfolio?lang=ja"
+                    target="_self"                                    >Projects</a>
+            </li>
+                                <li class="c-quicknav_item" style="--index: 4;">
+                <a
+                    class="c-quicknav_link "
+                    href="digital-future?lang=ja"
+                    target="_self"                                    >Digital Future</a>
+            </li>
+                                <li class="c-quicknav_item" style="--index: 5;">
+                <a
+                    class="c-quicknav_link "
+                    href="disciplines?lang=ja"
+                    target="_self"                                    >Disciplines</a>
+            </li>
+                                <li class="c-quicknav_item" style="--index: 6;">
+                <a
+                    class="c-quicknav_link "
+                    href="careers?lang=ja"
+                    target="_self"                                    >Careers</a>
+            </li>
+                </ul>
+        
+
+
+<button  class="c-search c-quicknav_search" data-search-toggler="search">
+    <span>Search</span>
+
+    
+
+
+
+
+    <span class="o-icon c-search_icon">
+        <svg class="svg-search" focusable="false" aria-hidden="true">
+            <use xlink:href="themes/VRpano/static/assets/svgs/sprite.svg#search"></use>
+        </svg>
+    </span>
+</button>    </nav>
+    
+    
+<nav class="c-menu" data-module-menu data-lenis-prevent>
+	<div class="c-menu_content">
+		<ul class="c-primary-nav || c-menu_primary-nav">
+							<li class="c-primary-nav_item">
+										<a href="explore?lang=ja" class="c-primary-nav_link -i-1 " >Explore</a>
+				</li>
+							<li class="c-primary-nav_item">
+										<a href="portfolio?lang=ja" class="c-primary-nav_link -i-2 " >Projects</a>
+				</li>
+							<li class="c-primary-nav_item">
+										<a href="disciplines?lang=ja" class="c-primary-nav_link -i-3 " >Disciplines</a>
+				</li>
+					</ul>
+
+		
+
+
+<button  class="c-search c-menu_search" data-search-toggler="search">
+    <span>Search</span>
+
+    
+
+
+
+
+    <span class="o-icon c-search_icon">
+        <svg class="svg-search" focusable="false" aria-hidden="true">
+            <use xlink:href="themes/VRpano/static/assets/svgs/sprite.svg#search"></use>
+        </svg>
+    </span>
+</button>
+		<ul class="c-secondary-nav || c-menu_secondary-nav">
+							<li class="c-secondary-nav_group">
+					<span class="c-secondary-nav_group-title">Who we are</span>
+					<ul class="c-secondary-nav_list">
+																				<li class="c-secondary-nav_item">
+								<a href="about?lang=ja" class="c-secondary-nav_link -i-2 " >About</a>
+							</li>
+																				<li class="c-secondary-nav_item">
+								<a href="staff?lang=ja" class="c-secondary-nav_link -i-3 " >Staff</a>
+							</li>
+																				<li class="c-secondary-nav_item">
+								<a href="careers?lang=ja" class="c-secondary-nav_link -i-4 " >Careers</a>
+							</li>
+											</ul>
+				</li>
+							<li class="c-secondary-nav_group">
+					<span class="c-secondary-nav_group-title">Impact</span>
+					<ul class="c-secondary-nav_list">
+																				<li class="c-secondary-nav_item">
+								<a href="sustainability?lang=ja" class="c-secondary-nav_link -i-3 " >sustainability</a>
+							</li>
+																				<li class="c-secondary-nav_item">
+								<a href="digital-future?lang=ja" class="c-secondary-nav_link -i-4 " >Digital Future</a>
+							</li>
+																				<li class="c-secondary-nav_item">
+								<a href="news?lang=ja" class="c-secondary-nav_link -i-5 " >News</a>
+							</li>
+																				<li class="c-secondary-nav_item">
+								<a href="contact?lang=ja" class="c-secondary-nav_link -i-6 " >Contact</a>
+							</li>
+											</ul>
+				</li>
+					</ul>
+
+		<button class="c-menu_close" data-menu="close">
+			
+
+
+
+
+    <span class="o-icon">
+        <svg class="svg-cross-thin" focusable="false" aria-hidden="true">
+            <use xlink:href="themes/VRpano/static/assets/svgs/sprite.svg#cross-thin"></use>
+        </svg>
+    </span>
+		</button>
+	</div>
+	<div class="c-menu_backdrop" data-menu="close"></div>
+</nav>
+</header>
+            
+                <dialog class="c-dialog" data-module-dialog data-lenis-prevent>
+    <div class="c-dialog_outer">
+        
+        <div class="c-dialog_inner">
+            <div class="c-dialog_content">
+                <template id="modal"></template>
+                <div class="c-dialog_sticky-wrapper">
+                    <div class="c-dialog_head">
+                        <a href="" data-swup-link-to-fragment="#listing" class="c-dialog_close" data-dialog="close" aria-label="Close">
+                            
+
+
+
+
+    <span class="o-icon">
+        <svg class="svg-cross" focusable="false" aria-hidden="true">
+            <use xlink:href="themes/VRpano/static/assets/svgs/sprite.svg#cross"></use>
+        </svg>
+    </span>
+                        </a>
+                    </div>
+                </div>                
+            </div>
+        </div>
+        
+        <div class="c-dialog_spinner"></div>        
+
+        <a href="" data-swup-link-to-fragment="#listing" data-dialog="close" class="c-dialog_backdrop" tabindex="-1" aria-hidden="true"></a>
+    </div>
+</dialog>
+            <div class="transition-default-wrapper">
+                <main role="main" tabindex="-1">
+
+                                                <div id="listing">
+        
+
+
+
+    
+
+<div  data-scroll-repeat="" data-scroll-call="onInview, MediaHero" data-scroll-ignore-fold="" data-scroll-offset="0,45" data-module-media-hero="" class="c-media-hero u-anim-parent -mobile-video" data-scroll="">
+            <div class="c-media-hero_background" data-scroll data-scroll-css-progress data-scroll-offset="0,100%">
+            <div  class="c-media-hero_background-inner">
+
+            
+                                    
+
+
+
+
+
+
+
+
+
+
+                
+
+    <div class="c-image c-media-hero_media -cover -lazy-load">
+        <div class="c-image_inner">
+            <img  class="c-image_img" alt="" width="1" height="1" src="uploads/2023/03/VRpano_Venues_SBLVII_AZ-1182.jpg?lang=ja" srcset="uploads/2023/03/VRpano_Venues_SBLVII_AZ-1182-1920x0-c-default.webp 1920w, uploads/2023/03/VRpano_Venues_SBLVII_AZ-1182-1280x0-c-default.webp 1280w, uploads/2023/03/VRpano_Venues_SBLVII_AZ-1182-960x0-c-default.webp 960w, uploads/2023/03/VRpano_Venues_SBLVII_AZ-1182-640x0-c-default.webp 640w" sizes="100vw" loading="lazy" onload="this.classList.add(&#039;is-loaded&#039;); this.parentNode.parentNode.classList.add(&#039;is-loaded&#039;);this.removeAttribute(&#039;onload&#039;);">
+        </div>
+
+            </div>
+                
+
+                                    
+
+
+
+
+
+
+
+
+
+
+        
+
+    <div class="c-image c-media-hero_media -mobile -cover -lazy-load">
+        <div class="c-image_inner">
+            <img  class="c-image_img" alt="" width="1" height="1" src="uploads/2017/10/Event_Discipline_Mobile_VRpano_2.jpg" srcset="uploads/2017/10/Event_Discipline_Mobile_VRpano_2-960x0-c-default.webp 960w, uploads/2017/10/Event_Discipline_Mobile_VRpano_2-640x0-c-default.webp 640w" sizes="100vw" loading="lazy" onload="this.classList.add(&#039;is-loaded&#039;); this.parentNode.parentNode.classList.add(&#039;is-loaded&#039;);this.removeAttribute(&#039;onload&#039;);">
+        </div>
+
+            </div>
+                            </div>
+        </div>
+        <div class="c-media-hero_content">
+                        
+
+
+
+<div  class="c-media-hero-layout">
+    <div class="c-media-hero-layout_main">
+
+                    <span class="c-media-hero-layout_surtitle">
+                <span class="c-hero-title || u-line-mask-anim -parent" data-module-mask-lines>Discipline</span> 
+            </span>
+        
+        <h1 class="c-media-hero-layout_title">
+            <span class="c-hero-title || u-line-mask-anim -parent" data-module-mask-lines>Event</span>
+        </h1>  
+
+        <div class="c-media-hero-layout_ctas">
+                          
+        </div>
+
+    </div>
+
+        <div class="c-media-hero-layout_foot">
+                
+        <div class="u-inline-block || u-anim-scroll -parent -delay-3">      
+                  
+                Unrivaled expertise in bringing the world’s biggest events to life 
+                    </div>
+    </div>
+    </div>                </div>
+</div>
+
+            <div class="c-blocks || u-margin-huge-top">
+                    <div class="c-blocks_item">
+                
+
+
+
+<div  class="c-excerpt u-anim-parent" data-scroll>
+    <div class="c-excerpt_content || u-line-mask-anim -parent" data-module-mask-lines>All of VRpano’ collective design expertise ultimately culminates in one thing: the event. We work at all scales, having developed intimate one-off experiences, all the way up to major international multi-day festivals.</div>
+</div>
+            </div>
+                    <div class="c-blocks_item">
+                
+
+
+
+<div  class="c-editorial u-margin-large-bottom" data-module-wysiwyg>
+                <div class="c-editorial_content c-wysiwyg" data-wysiwyg="content">
+            <p><span data-contrast="auto">Our venues have hosted some of the most prestigious events in sports and entertainment, from the <a href="projects/fifa-world-cup?lang=ja">FIFA World Cup</a> and the <a href="showcases/nfl-super-bowl">NFL Super Bowl</a>, to the <a href="projects/summer-olympic-paralympic-games?lang=ja">Summer</a> and <a href="projects/winter-olympic-paralympic-games?lang=ja">Winter</a> Olympic and Paralympic Games. Our unmatched understanding of venue design has allowed us to transcend traditional boundaries, bringing all of our architectural knowledge into the world of event planning.</span></p>
+<p><span data-contrast="auto">VRpano has experience at every level of the event ecosystem. We have designed and developed new events in all corners of the globe, like the MDLBeast music festival in Saudi Arabia, and combined entertainment in new ways, such as fusing live music with sport, as we did at the 2023 AIG Women’s Open golf championship.</span></p>
+<p><span data-contrast="auto">We’re able to manage complex, multifaceted projects, balancing overlay design, operations, and accreditation to ensure that every event is a moment in history, remembered for the profound impact it has on the millions of people watching.</span></p>
+<p><strong>Accreditation:</strong> <span class="TextRun SCXW229618691 BCX0" lang="EN-US" xml:lang="EN-US" data-contrast="auto"><span class="NormalTextRun SCXW229618691 BCX0">For a large-scale event to run smoothly, </span><span class="NormalTextRun SCXW229618691 BCX0">the creation</span><span class="NormalTextRun SCXW229618691 BCX0"> and</span> <span class="NormalTextRun SCXW229618691 BCX0">handling of </span><span class="NormalTextRun SCXW229618691 BCX0">credentials is </span><span class="NormalTextRun SCXW229618691 BCX0">incredibly important</span><span class="NormalTextRun SCXW229618691 BCX0">. VRpano</span><span class="NormalTextRun SCXW229618691 BCX0">’ approach involves starting</span><span class="NormalTextRun SCXW229618691 BCX0"> the</span><span class="NormalTextRun SCXW229618691 BCX0"> accreditation months in advance with </span><span class="NormalTextRun SCXW229618691 BCX0">simple </span><span class="NormalTextRun SCXW229618691 BCX0">registration</span><span class="NormalTextRun SCXW229618691 BCX0"> that th</span><span class="NormalTextRun SCXW229618691 BCX0">en </span><span class="NormalTextRun SCXW229618691 BCX0">evolves</span><span class="NormalTextRun SCXW229618691 BCX0"> into an efficient pickup system, ensuring security is </span><span class="NormalTextRun SCXW229618691 BCX0">maintained</span><span class="NormalTextRun SCXW229618691 BCX0"> throughout.</span> <span class="NormalTextRun SCXW229618691 BCX0">Every detail </span><span class="NormalTextRun SCXW229618691 BCX0">of your accreditation process </span><span class="NormalTextRun SCXW229618691 BCX0">is meticulously planned and organized</span><span class="NormalTextRun SCXW229618691 BCX0"> so</span><span class="NormalTextRun SCXW229618691 BCX0"> that all </span><span class="NormalTextRun SCXW229618691 BCX0">parts and players</span><span class="NormalTextRun SCXW229618691 BCX0"> are </span><span class="NormalTextRun SCXW229618691 BCX0">in sync</span><span class="NormalTextRun SCXW229618691 BCX0"> for a successful event.</span></span> <a href="showcases/event-accreditation"><span class="EOP SCXW229618691 BCX0" data-ccp-props="{&quot;201341983&quot;:0,&quot;335559739&quot;:160,&quot;335559740&quot;:259}">Click here to learn more about our accreditation services.</span></a></p>
+<p><strong>Overlay:</strong> Our team of event specialists includes professionally-trained architects, a rarity in the world of large-scale events. When coupled with innovative thinking, this technical and operational expertise creates a bold vision and the plan to make it a reality. We take permanent architecture and transform it through the use of temporary structures and immersive design elements. Our temporary wayfinding and signage systems, meanwhile, guide stakeholders every step of the way.</p>
+<p><strong>Operations:</strong> When it matters most, you need a trusted team on the ground to handle any situation. We think three steps ahead, planning for the unplannable and helping the show go off without a hitch. Our knack for operational readiness starts from day one of planning.</p>
+        </div>
+    </div>
+            </div>
+                    <div class="c-blocks_item">
+                
+
+
+
+<div  class="c-listing-stats -alt">
+        <ul class="c-listing-stats_list || u-anim-parent" data-scroll data-scroll-offset="15%">
+                    <li class="c-listing-stats_item">
+                <div class="c-listing-stats_item_inner">
+                    <p class="c-listing-stats_label || u-anim-scroll -parent">Olympic and Paralympic Games</p>
+                    <p class="c-listing-stats_value || c-heading-serif || u-mask-anim -parent -i-1">15</p>
+                </div>
+            </li>
+                    <li class="c-listing-stats_item">
+                <div class="c-listing-stats_item_inner">
+                    <p class="c-listing-stats_label || u-anim-scroll -parent">Super Bowls</p>
+                    <p class="c-listing-stats_value || c-heading-serif || u-mask-anim -parent -i-2">39</p>
+                </div>
+            </li>
+                    <li class="c-listing-stats_item">
+                <div class="c-listing-stats_item_inner">
+                    <p class="c-listing-stats_label || u-anim-scroll -parent">Iconic Events Around the World</p>
+                    <p class="c-listing-stats_value || c-heading-serif || u-mask-anim -parent -i-3">500+</p>
+                </div>
+            </li>
+            </ul>
+</div>
+            </div>
+                    <div class="c-blocks_item">
+                
+
+
+
+
+<div  class="c-carousel" data-module-carousel data-carousel-type="images">
+    <div class="c-carousel_container">
+        <div class="splide || c-carousel_el || u-anim-parent" data-carousel="carousel" data-scroll>
+            <div class="c-carousel_header">
+                                    <h2 class="c-text -body-large || u-line-mask-anim -parent" data-module-mask-lines>Event Highlights</h2>
+                            </div>
+
+            <div class="c-carousel_footer  || u-anim-scroll -parent" data-carousel="controls">
+                <div class="splide__arrows || c-carousel_arrows " data-carousel="pagination">
+                    
+
+
+
+
+
+
+
+<button class="c-button -with-icon -hide-label splide__arrow splide__arrow--prev">
+                                        <span class="c-button_icon">←</span>
+                    
+        <span class="c-button_label">
+            Previous
+        </span>
+    </button>
+
+                    
+
+
+
+
+
+
+
+<button class="c-button -with-icon -hide-label splide__arrow splide__arrow--next">
+                                        <span class="c-button_icon">→</span>
+                    
+        <span class="c-button_label">
+            Next
+        </span>
+    </button>
+                </div>
+                            </div>
+
+            <div class="splide__track || c-carousel_track" >
+                <ul class="splide__list">
+                                            <li class="splide__slide || c-carousel_track_item || u-translate-anim -parent -i-1">
+                                                            
+
+
+
+<div  class="c-card-image || u-anim-parent" data-scroll>
+    <div class="c-card-image_inner || u-scale-anim -parent">
+                <figure class="c-card-image_figure">
+            <div class="c-card-image_figure_inner">
+                
+
+
+
+
+
+
+
+
+
+    
+            
+
+    <div style="--ratio:4/3" class="c-image c-card-image_image -cover -lazy-load -ratio">
+        <div class="c-image_inner">
+            <img  class="c-image_img" alt="" width="1" height="900" src="uploads/2017/10/Event_LondonGames-1200x900-c-center.jpeg" srcset="uploads/2017/10/Event_LondonGames-1200x900-c-center-1200x0-c-default.webp 1200w, uploads/2017/10/Event_LondonGames-1200x900-c-center-600x0-c-default.webp 600w, uploads/2017/10/Event_LondonGames-1200x900-c-center-480x0-c-default.webp 480w" sizes="100vw" loading="lazy" onload="this.classList.add(&#039;is-loaded&#039;); this.parentNode.parentNode.classList.add(&#039;is-loaded&#039;);this.removeAttribute(&#039;onload&#039;);">
+        </div>
+
+            </div>
+                            </div>
+                            <figcaption class="c-card-image_caption">NFL London Games</figcaption>
+                    </figure>
+    </div>
+</div>
+                                                    </li>
+                                            <li class="splide__slide || c-carousel_track_item || u-translate-anim -parent -i-2">
+                                                            
+
+
+
+<div  class="c-card-image || u-anim-parent" data-scroll>
+    <div class="c-card-image_inner || u-scale-anim -parent">
+                <figure class="c-card-image_figure">
+            <div class="c-card-image_figure_inner">
+                
+
+
+
+
+
+
+
+
+
+    
+            
+
+    <div style="--ratio:4/3" class="c-image c-card-image_image -cover -lazy-load -ratio">
+        <div class="c-image_inner">
+            <img  class="c-image_img" alt="" width="1" height="900" src="uploads/2017/10/Event_FieldofDreams-1200x900-c-center.jpeg" srcset="uploads/2017/10/Event_FieldofDreams-1200x900-c-center-1200x0-c-default.webp 1200w, uploads/2017/10/Event_FieldofDreams-1200x900-c-center-600x0-c-default.webp 600w, uploads/2017/10/Event_FieldofDreams-1200x900-c-center-480x0-c-default.webp 480w" sizes="100vw" loading="lazy" onload="this.classList.add(&#039;is-loaded&#039;); this.parentNode.parentNode.classList.add(&#039;is-loaded&#039;);this.removeAttribute(&#039;onload&#039;);">
+        </div>
+
+            </div>
+                            </div>
+                            <figcaption class="c-card-image_caption">MLB Field of Dreams</figcaption>
+                    </figure>
+    </div>
+</div>
+                                                    </li>
+                                            <li class="splide__slide || c-carousel_track_item || u-translate-anim -parent -i-3">
+                                                            
+
+
+
+<div  class="c-card-image || u-anim-parent" data-scroll>
+    <div class="c-card-image_inner || u-scale-anim -parent">
+                <figure class="c-card-image_figure">
+            <div class="c-card-image_figure_inner">
+                
+
+
+
+
+
+
+
+
+
+    
+            
+
+    <div style="--ratio:4/3" class="c-image c-card-image_image -cover -lazy-load -ratio">
+        <div class="c-image_inner">
+            <img  class="c-image_img" alt="" width="1" height="900" src="uploads/2017/10/Event_OlympicSpeed-1200x900-c-center.jpeg" srcset="uploads/2017/10/Event_OlympicSpeed-1200x900-c-center-1200x0-c-default.webp 1200w, uploads/2017/10/Event_OlympicSpeed-1200x900-c-center-600x0-c-default.webp 600w, uploads/2017/10/Event_OlympicSpeed-1200x900-c-center-480x0-c-default.webp 480w" sizes="100vw" loading="lazy" onload="this.classList.add(&#039;is-loaded&#039;); this.parentNode.parentNode.classList.add(&#039;is-loaded&#039;);this.removeAttribute(&#039;onload&#039;);">
+        </div>
+
+            </div>
+                            </div>
+                            <figcaption class="c-card-image_caption">Beijing 2022 Winter Olympics</figcaption>
+                    </figure>
+    </div>
+</div>
+                                                    </li>
+                                            <li class="splide__slide || c-carousel_track_item || u-translate-anim -parent -i-4">
+                                                            
+
+
+
+<div  class="c-card-image || u-anim-parent" data-scroll>
+    <div class="c-card-image_inner || u-scale-anim -parent">
+                <figure class="c-card-image_figure">
+            <div class="c-card-image_figure_inner">
+                
+
+
+
+
+
+
+
+
+
+    
+            
+
+    <div style="--ratio:4/3" class="c-image c-card-image_image -cover -lazy-load -ratio">
+        <div class="c-image_inner">
+            <img  class="c-image_img" alt="" width="1" height="900" src="uploads/2017/10/Event_NHL-1200x900-c-center.jpeg" srcset="uploads/2017/10/Event_NHL-1200x900-c-center-1200x0-c-default.webp 1200w, uploads/2017/10/Event_NHL-1200x900-c-center-600x0-c-default.webp 600w, uploads/2017/10/Event_NHL-1200x900-c-center-480x0-c-default.webp 480w" sizes="100vw" loading="lazy" onload="this.classList.add(&#039;is-loaded&#039;); this.parentNode.parentNode.classList.add(&#039;is-loaded&#039;);this.removeAttribute(&#039;onload&#039;);">
+        </div>
+
+            </div>
+                            </div>
+                            <figcaption class="c-card-image_caption">NHL Winter Classic</figcaption>
+                    </figure>
+    </div>
+</div>
+                                                    </li>
+                                            <li class="splide__slide || c-carousel_track_item || u-translate-anim -parent -i-5">
+                                                            
+
+
+
+<div  class="c-card-image || u-anim-parent" data-scroll>
+    <div class="c-card-image_inner || u-scale-anim -parent">
+                <figure class="c-card-image_figure">
+            <div class="c-card-image_figure_inner">
+                
+
+
+
+
+
+
+
+
+
+    
+            
+
+    <div style="--ratio:4/3" class="c-image c-card-image_image -cover -lazy-load -ratio">
+        <div class="c-image_inner">
+            <img  class="c-image_img" alt="" width="1" height="900" src="uploads/2017/10/Event_WC22-1200x900-c-center.jpeg" srcset="uploads/2017/10/Event_WC22-1200x900-c-center-1200x0-c-default.webp 1200w, uploads/2017/10/Event_WC22-1200x900-c-center-600x0-c-default.webp 600w, uploads/2017/10/Event_WC22-1200x900-c-center-480x0-c-default.webp 480w" sizes="100vw" loading="lazy" onload="this.classList.add(&#039;is-loaded&#039;); this.parentNode.parentNode.classList.add(&#039;is-loaded&#039;);this.removeAttribute(&#039;onload&#039;);">
+        </div>
+
+            </div>
+                            </div>
+                            <figcaption class="c-card-image_caption">FIFA World Cup Qatar 2022</figcaption>
+                    </figure>
+    </div>
+</div>
+                                                    </li>
+                                            <li class="splide__slide || c-carousel_track_item || u-translate-anim -parent -i-6">
+                                                            
+
+
+
+<div  class="c-card-image || u-anim-parent" data-scroll>
+    <div class="c-card-image_inner || u-scale-anim -parent">
+                <figure class="c-card-image_figure">
+            <div class="c-card-image_figure_inner">
+                
+
+
+
+
+
+
+
+
+
+    
+            
+
+    <div style="--ratio:4/3" class="c-image c-card-image_image -cover -lazy-load -ratio">
+        <div class="c-image_inner">
+            <img  class="c-image_img" alt="" width="1" height="900" src="uploads/2017/10/Event_Asiangames-1200x900-c-center.jpeg" srcset="uploads/2017/10/Event_Asiangames-1200x900-c-center-1200x0-c-default.webp 1200w, uploads/2017/10/Event_Asiangames-1200x900-c-center-600x0-c-default.webp 600w, uploads/2017/10/Event_Asiangames-1200x900-c-center-480x0-c-default.webp 480w" sizes="100vw" loading="lazy" onload="this.classList.add(&#039;is-loaded&#039;); this.parentNode.parentNode.classList.add(&#039;is-loaded&#039;);this.removeAttribute(&#039;onload&#039;);">
+        </div>
+
+            </div>
+                            </div>
+                            <figcaption class="c-card-image_caption">Asian Games</figcaption>
+                    </figure>
+    </div>
+</div>
+                                                    </li>
+                                            <li class="splide__slide || c-carousel_track_item || u-translate-anim -parent -i-7">
+                                                            
+
+
+
+<div  class="c-card-image || u-anim-parent" data-scroll>
+    <div class="c-card-image_inner || u-scale-anim -parent">
+                <figure class="c-card-image_figure">
+            <div class="c-card-image_figure_inner">
+                
+
+
+
+
+
+
+
+
+
+    
+            
+
+    <div style="--ratio:4/3" class="c-image c-card-image_image -cover -lazy-load -ratio">
+        <div class="c-image_inner">
+            <img  class="c-image_img" alt="" width="1" height="900" src="uploads/2017/10/Event_Sydney2000-1200x900-c-center.jpeg" srcset="uploads/2017/10/Event_Sydney2000-1200x900-c-center-1200x0-c-default.webp 1200w, uploads/2017/10/Event_Sydney2000-1200x900-c-center-600x0-c-default.webp 600w, uploads/2017/10/Event_Sydney2000-1200x900-c-center-480x0-c-default.webp 480w" sizes="100vw" loading="lazy" onload="this.classList.add(&#039;is-loaded&#039;); this.parentNode.parentNode.classList.add(&#039;is-loaded&#039;);this.removeAttribute(&#039;onload&#039;);">
+        </div>
+
+            </div>
+                            </div>
+                            <figcaption class="c-card-image_caption">Sydney 2000 Summer Olympics</figcaption>
+                    </figure>
+    </div>
+</div>
+                                                    </li>
+                                            <li class="splide__slide || c-carousel_track_item || u-translate-anim -parent -i-8">
+                                                            
+
+
+
+<div  class="c-card-image || u-anim-parent" data-scroll>
+    <div class="c-card-image_inner || u-scale-anim -parent">
+                <figure class="c-card-image_figure">
+            <div class="c-card-image_figure_inner">
+                
+
+
+
+
+
+
+
+
+
+    
+            
+
+    <div style="--ratio:4/3" class="c-image c-card-image_image -cover -lazy-load -ratio">
+        <div class="c-image_inner">
+            <img  class="c-image_img" alt="" width="1" height="900" src="uploads/2017/10/Event_SBLVII_AZ-1937_2-1200x900-c-center.jpg" srcset="uploads/2017/10/Event_SBLVII_AZ-1937_2-1200x900-c-center-1200x0-c-default.webp 1200w, uploads/2017/10/Event_SBLVII_AZ-1937_2-1200x900-c-center-600x0-c-default.webp 600w, uploads/2017/10/Event_SBLVII_AZ-1937_2-1200x900-c-center-480x0-c-default.webp 480w" sizes="100vw" loading="lazy" onload="this.classList.add(&#039;is-loaded&#039;); this.parentNode.parentNode.classList.add(&#039;is-loaded&#039;);this.removeAttribute(&#039;onload&#039;);">
+        </div>
+
+            </div>
+                            </div>
+                            <figcaption class="c-card-image_caption">NFL Super Bowl</figcaption>
+                    </figure>
+    </div>
+</div>
+                                                    </li>
+                                            <li class="splide__slide || c-carousel_track_item || u-translate-anim -parent -i-9">
+                                                            
+
+
+
+<div  class="c-card-image || u-anim-parent" data-scroll>
+    <div class="c-card-image_inner || u-scale-anim -parent">
+                <figure class="c-card-image_figure">
+            <div class="c-card-image_figure_inner">
+                
+
+
+
+
+
+
+
+
+
+    
+            
+
+    <div style="--ratio:4/3" class="c-image c-card-image_image -cover -lazy-load -ratio">
+        <div class="c-image_inner">
+            <img  class="c-image_img" alt="" width="1" height="900" src="uploads/2017/10/Event_VRpano-AIG-Womens-Open-Festival-Village-1-scaled-1-1200x900-c-center.jpg" srcset="uploads/2017/10/Event_VRpano-AIG-Womens-Open-Festival-Village-1-scaled-1-1200x900-c-center-1200x0-c-default.webp 1200w, uploads/2017/10/Event_VRpano-AIG-Womens-Open-Festival-Village-1-scaled-1-1200x900-c-center-600x0-c-default.webp 600w, uploads/2017/10/Event_VRpano-AIG-Womens-Open-Festival-Village-1-scaled-1-1200x900-c-center-480x0-c-default.webp 480w" sizes="100vw" loading="lazy" onload="this.classList.add(&#039;is-loaded&#039;); this.parentNode.parentNode.classList.add(&#039;is-loaded&#039;);this.removeAttribute(&#039;onload&#039;);">
+        </div>
+
+            </div>
+                            </div>
+                            <figcaption class="c-card-image_caption">AIG Women's Open 2023</figcaption>
+                    </figure>
+    </div>
+</div>
+                                                    </li>
+                                            <li class="splide__slide || c-carousel_track_item || u-translate-anim -parent -i-10">
+                                                            
+
+
+
+<div  class="c-card-image || u-anim-parent" data-scroll>
+    <div class="c-card-image_inner || u-scale-anim -parent">
+                <figure class="c-card-image_figure">
+            <div class="c-card-image_figure_inner">
+                
+
+
+
+
+
+
+
+
+
+    
+            
+
+    <div style="--ratio:4/3" class="c-image c-card-image_image -cover -lazy-load -ratio">
+        <div class="c-image_inner">
+            <img  class="c-image_img" alt="" width="1" height="900" src="uploads/2017/10/Sydney2000-Getty-3-1-1200x900-c-center.jpg" srcset="uploads/2017/10/Sydney2000-Getty-3-1-1200x900-c-center-1200x0-c-default.webp 1200w, uploads/2017/10/Sydney2000-Getty-3-1-1200x900-c-center-600x0-c-default.webp 600w, uploads/2017/10/Sydney2000-Getty-3-1-1200x900-c-center-480x0-c-default.webp 480w" sizes="100vw" loading="lazy" onload="this.classList.add(&#039;is-loaded&#039;); this.parentNode.parentNode.classList.add(&#039;is-loaded&#039;);this.removeAttribute(&#039;onload&#039;);">
+        </div>
+
+            </div>
+                            </div>
+                    </figure>
+    </div>
+</div>
+                                                    </li>
+                                    </ul>
+            </div>
+
+        </div>
+    </div>
+</div>
+            </div>
+                    <div class="c-blocks_item">
+                
+
+
+
+<div  class="c-listing-numbered">
+            <div class="c-listing-numbered_header">
+                            <div class="c-listing-numbered_header_col -title">
+                    <h2 class="c-listing-numbered_title || c-heading -h4">How We Do It</h2>
+                </div>
+            
+                    </div>
+        <ul class="c-listing-numbered_list">
+                    <li class="c-listing-numbered_item || u-anim-parent" data-scroll>
+                <div class="c-listing-numbered_item_col">
+                    <p class="c-listing-numbered_index || c-heading -huge || u-mask-anim -parent">1</p>
+                </div>
+                <div class="c-listing-numbered_item_col">
+                    <div>
+                        <h3 class="c-listing-numbered_item_title || c-text -body-medium || u-anim-scroll -parent -left -delay-2">Process-driven approach</h3>
+                        <p class="c-listing-numbered_item_content || c-text -body || u-anim-scroll -parent -left -delay-4">Each project is different and our scope varies from one event to the next. One thing that never changes is our belief in the power of a well-defined process. We’re often involved as early as pre-bid planning for a major event. From that point on, right through to close out, we map out every fine detail, identifying each component needed to deliver something spectacular.<br><br>This meticulous planning ensures flawless results, allowing us to tackle complex challenges and turn them into seamless, awe-inspiring experiences for our clients and their audiences.</p>
+                    </div>
+                                    </div>
+            </li>
+                    <li class="c-listing-numbered_item || u-anim-parent" data-scroll>
+                <div class="c-listing-numbered_item_col">
+                    <p class="c-listing-numbered_index || c-heading -huge || u-mask-anim -parent">2</p>
+                </div>
+                <div class="c-listing-numbered_item_col">
+                    <div>
+                        <h3 class="c-listing-numbered_item_title || c-text -body-medium || u-anim-scroll -parent -left -delay-2">Building close relationships</h3>
+                        <p class="c-listing-numbered_item_content || c-text -body || u-anim-scroll -parent -left -delay-4">Our close relationships with event organizers mean we understand their operations intimately and provide planning services that build on our comprehensive knowledge of venue design. Throughout the entire planning process, we’re linked hand in hand with our clients. It’s the only way we can properly appreciate their needs. They find it reassuring and it allows us to solve any challenges they might face as soon as they arise. It’s this level of service that sees our clients returning time and again.<br><br>We have helped stage every Super Bowl since 1987 and every Summer and Winter Olympic and Paralympic Games since 1996, while our relationships with the NHL, MLB and NCAA have endured for decades.</p>
+                    </div>
+                                    </div>
+            </li>
+                    <li class="c-listing-numbered_item || u-anim-parent" data-scroll>
+                <div class="c-listing-numbered_item_col">
+                    <p class="c-listing-numbered_index || c-heading -huge || u-mask-anim -parent">3</p>
+                </div>
+                <div class="c-listing-numbered_item_col">
+                    <div>
+                        <h3 class="c-listing-numbered_item_title || c-text -body-medium || u-anim-scroll -parent -left -delay-2">Taking events to new markets </h3>
+                        <p class="c-listing-numbered_item_content || c-text -body || u-anim-scroll -parent -left -delay-4">We have helped our clients set up new events in far-flung regions, or move existing events into new territories, bringing the NFL and MLB to London in moves so successful they have become permanent fixtures in the sporting calendar.<br><br>We know what works, and we can give strategic advice about taking a specific event, team or brand into untested markets.</p>
+                    </div>
+                                    </div>
+            </li>
+            </ul>
+</div>
+            </div>
+                    <div class="c-blocks_item">
+                
+
+
+
+<div  class="c-featured-list">
+    <div class="c-featured-list_inner">
+        <div class="c-featured-list_title_wrapper">
+            <h2 class="c-featured-list_title || c-text -body-large || u-line-mask-anim" data-scroll data-module-mask-lines>Featured Projects</h2>
+        </div>
+        <ul class="c-featured-list_grid">
+                            <li class="u-anim-parent" data-scroll>
+                    
+
+
+
+<article  class="c-card-default">
+    <div class="c-card-default_image_wrapper || u-scale-slide-anim -parent">
+        
+                                            
+
+
+
+
+
+
+
+
+
+    
+                
+
+    <div style="--ratio:16/9" class="c-image u-scale-anim -parent -lazy-load -ratio">
+        <div class="c-image_inner">
+            <img  class="c-image_img" alt="" width="1200" height="675" src="uploads/2018/02/summer_olympics_rio-1200x675-c-center.jpg" srcset="uploads/2018/02/summer_olympics_rio-1200x675-c-center-1200x0-c-default.webp 1200w, uploads/2018/02/summer_olympics_rio-1200x675-c-center-1200x0-c-default.webp 1200w, uploads/2018/02/summer_olympics_rio-1200x675-c-center-600x0-c-default.webp 600w, uploads/2018/02/summer_olympics_rio-1200x675-c-center-480x0-c-default.webp 480w" sizes="100vw" loading="lazy" onload="this.classList.add(&#039;is-loaded&#039;); this.parentNode.parentNode.classList.add(&#039;is-loaded&#039;);this.removeAttribute(&#039;onload&#039;);">
+        </div>
+
+            </div>
+    </div>
+    <div class="c-card-default_content">
+        <h3 class="c-card-default_title || c-text -body || u-line-mask-anim -parent" data-module-mask-lines data-mask-lines-delay=0.7>Summer Olympic and Paralympic Games</h3>
+                    <p class="c-card-default_subtitle || c-text -body || u-anim-scroll -parent -delay-8 ">Multiple Years</p>
+                <a class="c-card-default_link" href="projects/summer-olympic-paralympic-games?lang=ja" data-cursor="read">
+            <span class="u-screen-reader-text">View</span>
+        </a>
+    </div>
+</article>
+                </li>
+                            <li class="u-anim-parent" data-scroll>
+                    
+
+
+
+<article  class="c-card-default">
+    <div class="c-card-default_image_wrapper || u-scale-slide-anim -parent">
+        
+                                            
+
+
+
+
+
+
+
+
+
+    
+                
+
+    <div style="--ratio:16/9" class="c-image u-scale-anim -parent -lazy-load -ratio">
+        <div class="c-image_inner">
+            <img  class="c-image_img" alt="" width="1200" height="675" src="uploads/2023/03/VRpano_Venues_SBLVII_AZ-1182-1200x675-c-center.jpg" srcset="uploads/2023/03/VRpano_Venues_SBLVII_AZ-1182-1200x675-c-center-1200x0-c-default.webp 1200w, uploads/2023/03/VRpano_Venues_SBLVII_AZ-1182-1200x675-c-center-1200x0-c-default.webp 1200w, uploads/2023/03/VRpano_Venues_SBLVII_AZ-1182-1200x675-c-center-600x0-c-default.webp 600w, uploads/2023/03/VRpano_Venues_SBLVII_AZ-1182-1200x675-c-center-480x0-c-default.webp 480w" sizes="100vw" loading="lazy" onload="this.classList.add(&#039;is-loaded&#039;); this.parentNode.parentNode.classList.add(&#039;is-loaded&#039;);this.removeAttribute(&#039;onload&#039;);">
+        </div>
+
+            </div>
+    </div>
+    <div class="c-card-default_content">
+        <h3 class="c-card-default_title || c-text -body || u-line-mask-anim -parent" data-module-mask-lines data-mask-lines-delay=0.7>NFLスーパーボウル</h3>
+                    <p class="c-card-default_subtitle || c-text -body || u-anim-scroll -parent -delay-8 ">Multiple Years</p>
+                <a class="c-card-default_link" href="showcases/nflスーパーボウル?lang=ja" data-cursor="read">
+            <span class="u-screen-reader-text">View</span>
+        </a>
+    </div>
+</article>
+                </li>
+                            <li class="u-anim-parent" data-scroll>
+                    
+
+
+
+<article  class="c-card-default">
+    <div class="c-card-default_image_wrapper || u-scale-slide-anim -parent">
+        
+                                            
+
+
+
+
+
+
+
+
+
+    
+                
+
+    <div style="--ratio:16/9" class="c-image u-scale-anim -parent -lazy-load -ratio">
+        <div class="c-image_inner">
+            <img  class="c-image_img" alt="" width="2160" height="1215" src="uploads/2023/12/VRpano-AIG-Womens-Open-Festival-Village-1-scaled-1-2160x1215-c-center.jpg" srcset="uploads/2023/12/VRpano-AIG-Womens-Open-Festival-Village-1-scaled-1-2160x1215-c-center-2160x0-c-default.webp 2160w, uploads/2023/12/VRpano-AIG-Womens-Open-Festival-Village-1-scaled-1-2160x1215-c-center-1200x0-c-default.webp 1200w, uploads/2023/12/VRpano-AIG-Womens-Open-Festival-Village-1-scaled-1-2160x1215-c-center-600x0-c-default.webp 600w, uploads/2023/12/VRpano-AIG-Womens-Open-Festival-Village-1-scaled-1-2160x1215-c-center-480x0-c-default.webp 480w" sizes="100vw" loading="lazy" onload="this.classList.add(&#039;is-loaded&#039;); this.parentNode.parentNode.classList.add(&#039;is-loaded&#039;);this.removeAttribute(&#039;onload&#039;);">
+        </div>
+
+            </div>
+    </div>
+    <div class="c-card-default_content">
+        <h3 class="c-card-default_title || c-text -body || u-line-mask-anim -parent" data-module-mask-lines data-mask-lines-delay=0.7>AIG Women&#8217;s Open 2023</h3>
+                    <p class="c-card-default_subtitle || c-text -body || u-anim-scroll -parent -delay-8 ">2023</p>
+                <a class="c-card-default_link" href="showcases/2023-aig-womens-open?lang=ja" data-cursor="read">
+            <span class="u-screen-reader-text">View</span>
+        </a>
+    </div>
+</article>
+                </li>
+                    </ul>
+    </div>
+</div>
+
+            </div>
+                    <div class="c-blocks_item">
+                
+<div class="o-container">
+            <h2 class="c-heading -h5 || u-margin-large-top">More projects</h2>
+    
+    <div class="u-margin-medium-top">
+        
+
+
+<div class="c-list -index  c-list-preview_parent" data-module-list data-list-preview>
+    <div class="u-relative" role="region" aria-label="List of items">
+                    <div class="u-screen-reader-text">
+                12 items.
+                            </div>
+
+            <div class="c-skip-link -absolute">
+                
+
+
+
+
+
+
+
+<button class="c-button -primary -with-icon" data-list="skip-list">
+                                        <span class="c-button_icon">↳</span>
+                    
+        <span class="c-button_label">
+            Skip list of items
+        </span>
+    </button>
+            </div>
+
+            <ul class="c-list_content || u-anim-parent" data-scroll>
+                                                <li class="c-list_row" data-list="row" style="--nth: 1;" data-list-key="0" data-list-preview="uploads/2018/07/FORTBRAGGMLBP_0278_HarkeySports-480x0-c-default.webp">
+    <article class="c-list_item || c-list-item -index">
+                                <span class="c-list-item_col -location">
+                Fort Bragg, United States
+            </span>
+                                <span class="c-list-item_col -year">
+                2016
+            </span>
+                                <span class="c-list-item_col -name">
+                Fort Bragg Game
+            </span>
+                                                        
+            <a class="c-list-item_link" href="projects/fort-bragg-game?lang=ja" aria-label="Read more about Fort Bragg Game"></a>
+            </article>
+</li>
+                                    <li class="c-list_row" data-list="row" style="--nth: 2;" data-list-key="1" data-list-preview="uploads/2024/05/GettyImages-1245700394-Do-not-use-after-31MAR2025-480x0-c-default.webp">
+    <article class="c-list_item || c-list-item -index">
+                                <span class="c-list-item_col -location">
+                Multiple Locations, International
+            </span>
+                                <span class="c-list-item_col -year">
+                Multiple Years
+            </span>
+                                <span class="c-list-item_col -name">
+                FIFA World Cup
+            </span>
+                                                        
+            <a class="c-list-item_link" href="projects/fifa-world-cup?lang=ja" aria-label="Read more about FIFA World Cup"></a>
+            </article>
+</li>
+                                    <li class="c-list_row" data-list="row" style="--nth: 3;" data-list-key="2" data-list-preview="uploads/2018/08/GettyImages-1488034916-Do-not-use-after-31MAR2025-480x0-c-default.webp">
+    <article class="c-list_item || c-list-item -index">
+                                <span class="c-list-item_col -location">
+                Louisville, United States
+            </span>
+                                <span class="c-list-item_col -year">
+                2015
+            </span>
+                                <span class="c-list-item_col -name">
+                Kentucky Derby
+            </span>
+                                                        
+            <a class="c-list-item_link" href="projects/kentucky-derby?lang=ja" aria-label="Read more about Kentucky Derby"></a>
+            </article>
+</li>
+                                    <li class="c-list_row" data-list="row" style="--nth: 4;" data-list-key="3" data-list-preview="uploads/2018/01/London-2012_Opening-Ceremony_GettyImagesSport_Laurence-Griffiths-e1740064428142-480x0-c-default.webp">
+    <article class="c-list_item || c-list-item -index">
+                                <span class="c-list-item_col -location">
+                London, United Kingdom
+            </span>
+                                <span class="c-list-item_col -year">
+                2012
+            </span>
+                                <span class="c-list-item_col -name">
+                London 2012 Olympic & Paralympic Summer Games
+            </span>
+                                                        
+            <a class="c-list-item_link" href="preview/london-2012-olympic-paralympic-summer-games?lang=ja" aria-label="Read more about London 2012 Olympic &#038; Paralympic Summer Games"></a>
+            </article>
+</li>
+                                    <li class="c-list_row" data-list="row" style="--nth: 5;" data-list-key="4" data-list-preview="uploads/2018/08/POP_11_3433_10_flag-players_medium-480x0-c-default.webp">
+    <article class="c-list_item || c-list-item -index">
+                                <span class="c-list-item_col -location">
+                Multiple Locations, United States
+            </span>
+                                <span class="c-list-item_col -year">
+                Multiple Years
+            </span>
+                                <span class="c-list-item_col -name">
+                MLB All-Star Game
+            </span>
+                                                        
+            <a class="c-list-item_link" href="projects/mlb-all-star-game?lang=ja" aria-label="Read more about MLB All-Star Game"></a>
+            </article>
+</li>
+                                    <li class="c-list_row" data-list="row" style="--nth: 6;" data-list-key="5" data-list-preview="uploads/2024/05/GettyImages-1242446159-Do-not-use-after-31MAR2025-480x0-c-default.webp">
+    <article class="c-list_item || c-list-item -index">
+                                <span class="c-list-item_col -location">
+                Dyersville, United States
+            </span>
+                                <span class="c-list-item_col -year">
+                2021
+            </span>
+                                <span class="c-list-item_col -name">
+                MLB at Field of Dreams
+            </span>
+                                                        
+            <a class="c-list-item_link" href="projects/mlb-at-field-of-dreams?lang=ja" aria-label="Read more about MLB at Field of Dreams"></a>
+            </article>
+</li>
+                                    <li class="c-list_row" data-list="row" style="--nth: 7;" data-list-key="6" data-list-preview="uploads/2023/03/033-nba2k-select-3671-480x0-c-default.webp">
+    <article class="c-list_item || c-list-item -index">
+                                <span class="c-list-item_col -location">
+                Indianapolis, United States
+            </span>
+                                <span class="c-list-item_col -year">
+                2022
+            </span>
+                                <span class="c-list-item_col -name">
+                NBA 2K League Broadcast Arena
+            </span>
+                                                        
+            <a class="c-list-item_link" href="preview/nba-2k-league-broadcast-arena?lang=ja" aria-label="Read more about NBA 2K League Broadcast Arena"></a>
+            </article>
+</li>
+                                    <li class="c-list_row" data-list="row" style="--nth: 8;" data-list-key="7" data-list-preview="uploads/2018/02/VRpano-Events-Final-Four-480x0-c-default.webp">
+    <article class="c-list_item || c-list-item -index">
+                                <span class="c-list-item_col -location">
+                Multiple Locations, United States
+            </span>
+                                <span class="c-list-item_col -year">
+                Multiple Years
+            </span>
+                                <span class="c-list-item_col -name">
+                NCAA Final Four
+            </span>
+                                                        
+            <a class="c-list-item_link" href="projects/ncaa-final-four?lang=ja" aria-label="Read more about NCAA Final Four"></a>
+            </article>
+</li>
+                                    <li class="c-list_row" data-list="row" style="--nth: 9;" data-list-key="8" data-list-preview="uploads/2018/02/GettyImages-1453854330-Do-not-use-after-31MAR2025-480x0-c-default.webp">
+    <article class="c-list_item || c-list-item -index">
+                                <span class="c-list-item_col -location">
+                Multiple Locations, North America
+            </span>
+                                <span class="c-list-item_col -year">
+                Multiple Years
+            </span>
+                                <span class="c-list-item_col -name">
+                NHL Outdoor Games
+            </span>
+                                                        
+            <a class="c-list-item_link" href="projects/nhl-outdoor-games?lang=ja" aria-label="Read more about NHL Outdoor Games"></a>
+            </article>
+</li>
+                                    <li class="c-list_row" data-list="row" style="--nth: 10;" data-list-key="9" data-list-preview="uploads/2018/02/shutterstock_2427038093-1-scaled-480x0-c-default.webp">
+    <article class="c-list_item || c-list-item -index">
+                                <span class="c-list-item_col -location">
+                Paris, France
+            </span>
+                                <span class="c-list-item_col -year">
+                2024
+            </span>
+                                <span class="c-list-item_col -name">
+                Paris 2024 Olympic & Paralympic Summer Games
+            </span>
+                                                        
+            <a class="c-list-item_link" href="preview/paris-2024-olympic-games?lang=ja" aria-label="Read more about Paris 2024 Olympic &#038; Paralympic Summer Games"></a>
+            </article>
+</li>
+                                    <li class="c-list_row" data-list="row" style="--nth: 11;" data-list-key="10" data-list-preview="uploads/2023/06/1000w_q95-2-e1686750459181-480x0-c-default.webp">
+    <article class="c-list_item || c-list-item -index">
+                                <span class="c-list-item_col -location">
+                United States
+            </span>
+                                <span class="c-list-item_col -year">
+                Multiple Years
+            </span>
+                                <span class="c-list-item_col -name">
+                Warrior Games
+            </span>
+                                                        
+            <a class="c-list-item_link" href="projects/warrior-games?lang=ja" aria-label="Read more about Warrior Games"></a>
+            </article>
+</li>
+                                    <li class="c-list_row" data-list="row" style="--nth: 12;" data-list-key="11" data-list-preview="uploads/2018/02/freestyle_winter_olympics-480x0-c-default.webp">
+    <article class="c-list_item || c-list-item -index">
+                                <span class="c-list-item_col -location">
+                Multiple Locations, International
+            </span>
+                                <span class="c-list-item_col -year">
+                Multiple Years
+            </span>
+                                <span class="c-list-item_col -name">
+                Winter Olympic and Paralympic Games
+            </span>
+                                                        
+            <a class="c-list-item_link" href="projects/winter-olympic-paralympic-games?lang=ja" aria-label="Read more about Winter Olympic and Paralympic Games"></a>
+            </article>
+</li>
+                                        </ul>
+            </div>
+
+        <div class="c-list-preview" aria-hidden="true">
+        <div class="c-list-preview_inner">
+            <figure class="c-list-preview_content" data-list="preview">
+            </figure>
+        </div>
+    </div>
+    
+    <div class="c-list_end" data-list="end" aria-label="End of results list" tabindex="-1"></div>
+</div>
+    </div>
+</div>
+            </div>
+                    <div class="c-blocks_item">
+                
+
+
+
+
+<div  class="c-carousel" data-module-carousel data-carousel-type="insights">
+    <div class="c-carousel_container">
+        <div class="splide || c-carousel_el || u-anim-parent" data-carousel="carousel" data-scroll>
+            <div class="c-carousel_header">
+                                    <h2 class="c-text -body-large || u-line-mask-anim -parent" data-module-mask-lines>Related Content</h2>
+                            </div>
+
+            <div class="c-carousel_footer -full || u-anim-scroll -parent" data-carousel="controls">
+                <div class="splide__arrows || c-carousel_arrows " data-carousel="pagination">
+                    
+
+
+
+
+
+
+
+<button class="c-button -with-icon -hide-label splide__arrow splide__arrow--prev">
+                                        <span class="c-button_icon">←</span>
+                    
+        <span class="c-button_label">
+            Previous
+        </span>
+    </button>
+
+                    
+
+
+
+
+
+
+
+<button class="c-button -with-icon -hide-label splide__arrow splide__arrow--next">
+                                        <span class="c-button_icon">→</span>
+                    
+        <span class="c-button_label">
+            Next
+        </span>
+    </button>
+                </div>
+                                    
+
+
+    
+
+
+
+
+<a class="c-button -white -with-icon" href="news?lang=ja">
+                                        <span class="c-button_icon">↳</span>
+                    
+        <span class="c-button_label">
+            View all
+        </span>
+    </a>
+                            </div>
+
+            <div class="splide__track || c-carousel_track" >
+                <ul class="splide__list">
+                                            <li class="splide__slide || c-carousel_track_item || u-translate-anim -parent -i-1">
+                                                            
+
+
+
+<article  class="c-card-insight">
+    <p class="c-card-insight_tag || c-tag -light">News</p>    <div class="c-card-insight_image_wrapper">
+        
+
+
+
+
+
+
+
+
+
+    
+                
+
+    <div style="--ratio:16/9" class="c-image -cover || u-scale-anim -parent -lazy-load -ratio">
+        <div class="c-image_inner">
+            <img  class="c-image_img" alt="" width="1200" height="675" src="uploads/2024/08/MLB-Speedway-Classic-Presented-by-BuildSubmarines.com-3_080924-scaled-1200x675-c-center.jpg" srcset="uploads/2024/08/MLB-Speedway-Classic-Presented-by-BuildSubmarines.com-3_080924-scaled-1200x675-c-center-1200x0-c-default.webp 1200w, uploads/2024/08/MLB-Speedway-Classic-Presented-by-BuildSubmarines.com-3_080924-scaled-1200x675-c-center-1200x0-c-default.webp 1200w, uploads/2024/08/MLB-Speedway-Classic-Presented-by-BuildSubmarines.com-3_080924-scaled-1200x675-c-center-600x0-c-default.webp 600w, uploads/2024/08/MLB-Speedway-Classic-Presented-by-BuildSubmarines.com-3_080924-scaled-1200x675-c-center-480x0-c-default.webp 480w" sizes="100vw" loading="lazy" onload="this.classList.add(&#039;is-loaded&#039;); this.parentNode.parentNode.classList.add(&#039;is-loaded&#039;);this.removeAttribute(&#039;onload&#039;);">
+        </div>
+
+            </div>
+    </div>
+    <div class="c-card-insight_content">
+        <p class="c-text -body-small || u-anim-scroll -delay-3 -parent">August 9, 2024</p>
+        <h3 class="c-card-insight_title || c-heading -h6 || u-line-mask-anim -parent" data-module-mask-lines data-mask-lines-delay="0.35">VRpano to Partner With MLB for 2025 MLB Speedway Classic</h3>
+        <a class="c-card-insight_link" href="article/VRpano-to-partner-with-mlb-for-2025-mlb-speedway-classic?lang=ja" data-cursor="read">
+            <span class="u-screen-reader-text">View</span>
+        </a>
+    </div>
+</article>
+                                                    </li>
+                                            <li class="splide__slide || c-carousel_track_item || u-translate-anim -parent -i-2">
+                                                            
+
+
+
+<article  class="c-card-insight">
+    <p class="c-card-insight_tag || c-tag -light">News</p>    <div class="c-card-insight_image_wrapper">
+        
+
+
+
+
+
+
+
+
+
+    
+                
+
+    <div style="--ratio:16/9" class="c-image -cover || u-scale-anim -parent -lazy-load -ratio">
+        <div class="c-image_inner">
+            <img  class="c-image_img" alt="" width="1200" height="675" src="uploads/2024/01/VRpano-Cricket-NY-Bowl-20240116-1200x675-c-center.jpg" srcset="uploads/2024/01/VRpano-Cricket-NY-Bowl-20240116-1200x675-c-center-1200x0-c-default.webp 1200w, uploads/2024/01/VRpano-Cricket-NY-Bowl-20240116-1200x675-c-center-1200x0-c-default.webp 1200w, uploads/2024/01/VRpano-Cricket-NY-Bowl-20240116-1200x675-c-center-600x0-c-default.webp 600w, uploads/2024/01/VRpano-Cricket-NY-Bowl-20240116-1200x675-c-center-480x0-c-default.webp 480w" sizes="100vw" loading="lazy" onload="this.classList.add(&#039;is-loaded&#039;); this.parentNode.parentNode.classList.add(&#039;is-loaded&#039;);this.removeAttribute(&#039;onload&#039;);">
+        </div>
+
+            </div>
+    </div>
+    <div class="c-card-insight_content">
+        <p class="c-text -body-small || u-anim-scroll -delay-3 -parent">January 17, 2024</p>
+        <h3 class="c-card-insight_title || c-heading -h6 || u-line-mask-anim -parent" data-module-mask-lines data-mask-lines-delay="0.35">VRpano Partners with International Cricket Council on Men’s T20 World Cup Stadium</h3>
+        <a class="c-card-insight_link" href="article/VRpano-partners-with-international-cricket-council-on-mens-t20-world-cup-stadium?lang=ja" data-cursor="read">
+            <span class="u-screen-reader-text">View</span>
+        </a>
+    </div>
+</article>
+                                                    </li>
+                                            <li class="splide__slide || c-carousel_track_item || u-translate-anim -parent -i-3">
+                                                            
+
+
+
+<article  class="c-card-insight">
+    <p class="c-card-insight_tag || c-tag -light">News</p>    <div class="c-card-insight_image_wrapper">
+        
+
+
+
+
+
+
+
+
+
+    
+                
+
+    <div style="--ratio:16/9" class="c-image -cover || u-scale-anim -parent -lazy-load -ratio">
+        <div class="c-image_inner">
+            <img  class="c-image_img" alt="" width="1200" height="675" src="uploads/2022/05/header-for-sbj-1200x675-c-center.png" srcset="uploads/2022/05/header-for-sbj-1200x675-c-center-1200x0-c-default.webp 1200w, uploads/2022/05/header-for-sbj-1200x675-c-center-1200x0-c-default.webp 1200w, uploads/2022/05/header-for-sbj-1200x675-c-center-600x0-c-default.webp 600w, uploads/2022/05/header-for-sbj-1200x675-c-center-480x0-c-default.webp 480w" sizes="100vw" loading="lazy" onload="this.classList.add(&#039;is-loaded&#039;); this.parentNode.parentNode.classList.add(&#039;is-loaded&#039;);this.removeAttribute(&#039;onload&#039;);">
+        </div>
+
+            </div>
+    </div>
+    <div class="c-card-insight_content">
+        <p class="c-text -body-small || u-anim-scroll -delay-3 -parent">May 19, 2022</p>
+        <h3 class="c-card-insight_title || c-heading -h6 || u-line-mask-anim -parent" data-module-mask-lines data-mask-lines-delay="0.35">VRpano Projects Win Facility of the Year, Event of the Year at 2022 Sports Business Awards</h3>
+        <a class="c-card-insight_link" href="article/VRpano-projects-win-facility-of-the-year-event-of-the-year-at-2022-sports-business-awards?lang=ja" data-cursor="read">
+            <span class="u-screen-reader-text">View</span>
+        </a>
+    </div>
+</article>
+                                                    </li>
+                                            <li class="splide__slide || c-carousel_track_item || u-translate-anim -parent -i-4">
+                                                            
+
+
+
+<article  class="c-card-insight">
+    <p class="c-card-insight_tag || c-tag -light">News</p>    <div class="c-card-insight_image_wrapper">
+        
+
+
+
+
+
+
+
+
+
+    
+                
+
+    <div style="--ratio:16/9" class="c-image -cover || u-scale-anim -parent -lazy-load -ratio">
+        <div class="c-image_inner">
+            <img  class="c-image_img" alt="" width="1200" height="675" src="uploads/2019/10/NFL_White_Hart_Lane-5001-e1569947371965-1200x675-c-center.jpg" srcset="uploads/2019/10/NFL_White_Hart_Lane-5001-e1569947371965-1200x675-c-center-1200x0-c-default.webp 1200w, uploads/2019/10/NFL_White_Hart_Lane-5001-e1569947371965-1200x675-c-center-1200x0-c-default.webp 1200w, uploads/2019/10/NFL_White_Hart_Lane-5001-e1569947371965-1200x675-c-center-600x0-c-default.webp 600w, uploads/2019/10/NFL_White_Hart_Lane-5001-e1569947371965-1200x675-c-center-480x0-c-default.webp 480w" sizes="100vw" loading="lazy" onload="this.classList.add(&#039;is-loaded&#039;); this.parentNode.parentNode.classList.add(&#039;is-loaded&#039;);this.removeAttribute(&#039;onload&#039;);">
+        </div>
+
+            </div>
+    </div>
+    <div class="c-card-insight_content">
+        <p class="c-text -body-small || u-anim-scroll -delay-3 -parent">October 1, 2019</p>
+        <h3 class="c-card-insight_title || c-heading -h6 || u-line-mask-anim -parent" data-module-mask-lines data-mask-lines-delay="0.35">VRpano-Designed Tottenham Hotspur Stadium Hosts First NFL Games</h3>
+        <a class="c-card-insight_link" href="article/VRpano-designed-tottenham-hotspur-stadium-hosts-first-nfl-games?lang=ja" data-cursor="read">
+            <span class="u-screen-reader-text">View</span>
+        </a>
+    </div>
+</article>
+                                                    </li>
+                                            <li class="splide__slide || c-carousel_track_item || u-translate-anim -parent -i-5">
+                                                            
+
+
+
+<article  class="c-card-insight">
+    <p class="c-card-insight_tag || c-tag -light">News</p>    <div class="c-card-insight_image_wrapper">
+        
+
+
+
+
+
+
+
+
+
+    
+                
+
+    <div style="--ratio:16/9" class="c-image -cover || u-scale-anim -parent -lazy-load -ratio">
+        <div class="c-image_inner">
+            <img  class="c-image_img" alt="" width="1200" height="675" src="uploads/2019/06/2_Batters-Eye_website-1200x675-c-center.jpg" srcset="uploads/2019/06/2_Batters-Eye_website-1200x675-c-center-1200x0-c-default.webp 1200w, uploads/2019/06/2_Batters-Eye_website-1200x675-c-center-1200x0-c-default.webp 1200w, uploads/2019/06/2_Batters-Eye_website-1200x675-c-center-600x0-c-default.webp 600w, uploads/2019/06/2_Batters-Eye_website-1200x675-c-center-480x0-c-default.webp 480w" sizes="100vw" loading="lazy" onload="this.classList.add(&#039;is-loaded&#039;); this.parentNode.parentNode.classList.add(&#039;is-loaded&#039;);this.removeAttribute(&#039;onload&#039;);">
+        </div>
+
+            </div>
+    </div>
+    <div class="c-card-insight_content">
+        <p class="c-text -body-small || u-anim-scroll -delay-3 -parent">June 28, 2019</p>
+        <h3 class="c-card-insight_title || c-heading -h6 || u-line-mask-anim -parent" data-module-mask-lines data-mask-lines-delay="0.35">VRpano Transforms London Stadium to Host Inaugural MLB London Series</h3>
+        <a class="c-card-insight_link" href="article/VRpano-transforms-london-stadium-to-host-inaugural-mlb-london-series?lang=ja" data-cursor="read">
+            <span class="u-screen-reader-text">View</span>
+        </a>
+    </div>
+</article>
+                                                    </li>
+                                    </ul>
+            </div>
+
+        </div>
+    </div>
+</div>
+            </div>
+                    <div class="c-blocks_item">
+                
+
+    
+
+
+<div  class="c-disciplines-list -disciplines || c-list-preview_parent -compact" data-module-disciplines-list="">
+    <div class="c-disciplines-list_inner || u-anim-parent" data-scroll>
+                <div class="c-disciplines-list_head">
+            <h2 class="c-disciplines-list_title || u-line-mask-anim -parent" data-module-mask-lines>他の分野を探る</h2>
+        </div>
+                <ul class="c-disciplines-list_list">
+                            <li class="c-disciplines-list_row" data-disciplines-list="row" data-disciplines-list-key="0" data-disciplines-list-preview="uploads/2018/01/ICC-VRpano-Guy-Wilkinson-Photography_Intl-Convention-Centre-e1518790726864-480x0-c-default.webp">
+                    <a class="c-disciplines-list_link" href="disciplines/architecture?lang=ja">
+                        <span 
+                            class="u-line-mask-anim -parent"
+                            data-module-mask-lines 
+                            data-mask-lines-delay=0
+                        >
+                            Architecture
+                        </span>
+                    </a>
+                </li>
+                            <li class="c-disciplines-list_row" data-disciplines-list="row" data-disciplines-list-key="1" data-disciplines-list-preview="uploads/2024/05/AV_Consult_GettyImages-889660636-Do-not-use-after-31MAR2025-480x0-c-default.webp">
+                    <a class="c-disciplines-list_link" href="disciplines/audiovisual-consultancy?lang=ja">
+                        <span 
+                            class="u-line-mask-anim -parent"
+                            data-module-mask-lines 
+                            data-mask-lines-delay=0.1
+                        >
+                            Audiovisual Consultancy
+                        </span>
+                    </a>
+                </li>
+                            <li class="c-disciplines-list_row" data-disciplines-list="row" data-disciplines-list-key="2" data-disciplines-list-preview="uploads/2017/10/SEATTLE_AR_0013_EmaPeter-480x0-c-default.webp">
+                    <a class="c-disciplines-list_link" href="disciplines/branded-environments?lang=ja">
+                        <span 
+                            class="u-line-mask-anim -parent"
+                            data-module-mask-lines 
+                            data-mask-lines-delay=0.2
+                        >
+                            Brand Activation
+                        </span>
+                    </a>
+                </li>
+                            <li class="c-disciplines-list_row" data-disciplines-list="row" data-disciplines-list-key="3" data-disciplines-list-preview="uploads/2019/02/PopDB_Marceline-Visual-B-480x0-c-default.webp">
+                    <a class="c-disciplines-list_link" href="disciplines/VRpano-design-build?lang=ja">
+                        <span 
+                            class="u-line-mask-anim -parent"
+                            data-module-mask-lines 
+                            data-mask-lines-delay=0.3
+                        >
+                            Design &#038; Build
+                        </span>
+                    </a>
+                </li>
+                            <li class="c-disciplines-list_row" data-disciplines-list="row" data-disciplines-list-key="4" data-disciplines-list-preview="uploads/2024/05/FoodBev_The-Street-15-May-7-CreditNickFlynn-480x0-c-default.webp">
+                    <a class="c-disciplines-list_link" href="disciplines/food-beverage-strategy?lang=ja">
+                        <span 
+                            class="u-line-mask-anim -parent"
+                            data-module-mask-lines 
+                            data-mask-lines-delay=0.4
+                        >
+                            Food &#038; Beverage Strategy
+                        </span>
+                    </a>
+                </li>
+                            <li class="c-disciplines-list_row" data-disciplines-list="row" data-disciplines-list-key="5" data-disciplines-list-preview="uploads/2017/10/8_TQL_Cincinnatus-Club_VRpano-480x0-c-default.webp">
+                    <a class="c-disciplines-list_link" href="disciplines/interior-design?lang=ja">
+                        <span 
+                            class="u-line-mask-anim -parent"
+                            data-module-mask-lines 
+                            data-mask-lines-delay=0.5
+                        >
+                            Interior Design
+                        </span>
+                    </a>
+                </li>
+                            <li class="c-disciplines-list_row" data-disciplines-list="row" data-disciplines-list-key="6" data-disciplines-list-preview="uploads/2017/10/BAYLORSTAD_0346_ChristyRadecic-480x0-c-default.webp">
+                    <a class="c-disciplines-list_link" href="disciplines/landscape-architecture?lang=ja">
+                        <span 
+                            class="u-line-mask-anim -parent"
+                            data-module-mask-lines 
+                            data-mask-lines-delay=0.6
+                        >
+                            Landscape Architecture
+                        </span>
+                    </a>
+                </li>
+                            <li class="c-disciplines-list_row" data-disciplines-list="row" data-disciplines-list-key="7" data-disciplines-list-preview="uploads/2017/10/Target-Fied-VRpano-Aerial-480x0-c-default.webp">
+                    <a class="c-disciplines-list_link" href="disciplines/urban-design?lang=ja">
+                        <span 
+                            class="u-line-mask-anim -parent"
+                            data-module-mask-lines 
+                            data-mask-lines-delay=0.7
+                        >
+                            Urban Design
+                        </span>
+                    </a>
+                </li>
+                            <li class="c-disciplines-list_row" data-disciplines-list="row" data-disciplines-list-key="8" data-disciplines-list-preview="uploads/2017/10/4000_LondonOlympicStadium_Signage5_VRpano-1-480x0-c-default.webp">
+                    <a class="c-disciplines-list_link" href="disciplines/wayfinding?lang=ja">
+                        <span 
+                            class="u-line-mask-anim -parent"
+                            data-module-mask-lines 
+                            data-mask-lines-delay=0.8
+                        >
+                            Wayfinding
+                        </span>
+                    </a>
+                </li>
+                    </ul>
+
+            </div>
+</div>
+            </div>
+            </div>
+    </div>
+                    
+                    
+
+
+
+<div  class="c-lightbox" data-module-lightbox>
+    <div class="c-lightbox_area" data-lightbox="area"></div>
+    <div class="c-lightbox_inner_root" data-lightbox="root">
+        <div class="c-lightbox_inner">
+            <div class="c-lightbox_element" data-lenis-prevent data-lightbox="element"></div>
+            
+
+
+
+
+
+
+
+<button class="c-button -primary -with-icon c-lightbox_close" data-lightbox="close">
+                                        <span class="c-button_icon">↳</span>
+                    
+        <span class="c-button_label">
+            閉じる
+        </span>
+    </button>
+            <span class="c-lightbox_loader || c-spinner"></span>
+        </div>
+    </div>
+</div>
+                    
+
+
+
+
+<div  class="c-info-modal" data-module-info-modal="" data-lenis-prevent="">
+    <div class="c-info-modal_backdrop" data-info-modal="close"></div>
+    <div class="c-info-modal_outer">
+        <div class="c-info-modal_inner">        
+            <div class="c-modal-toolbar -force-dialog || c-info-modal_toolbar">
+                <span data-info-modal="title"></span>
+            </div>            
+
+            <div class="c-info-modal_container">
+                <template data-info-modal="image-template">
+                    
+
+
+
+
+
+
+
+
+
+
+
+
+    <div class="c-image -lazy-load">
+        <div class="c-image_inner">
+            <img  class="c-image_img" alt="" width="1" height="1" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" srcset="" sizes="100vw" loading="lazy" onload="this.classList.add(&#039;is-loaded&#039;); this.parentNode.parentNode.classList.add(&#039;is-loaded&#039;);this.removeAttribute(&#039;onload&#039;);">
+        </div>
+
+            </div>
+                </template>
+
+                <div class="c-info-modal_content || c-wysiwyg" data-info-modal="content">
+                    <p>青，取之于蓝，而青于蓝；冰，水为之，而寒于水。木直中绳，輮以为轮，其曲中规，虽有槁暴，不复挺者，輮使之然也。故木受绳则直，金就砺则利，君子博学而日参省乎己，则知明而行无过矣。</p>
+                    <p>积土成山，风雨兴焉；积水成渊，蛟龙生焉；积善成德，而神明自得，圣心备焉。故不积跬步，无以至千里；不积小流，无以成江海。骐骥一跃，不能十步；驽马十驾，功在不舍。锲而舍之，朽木不折；锲而不舍，金石可镂。蚓无爪牙之利，筋骨之强，上食埃土，下饮黄泉，用心一也；蟹六跪而二螯，非蛇、鳝之穴无可寄托者，用心躁也。是故无冥冥之志者，无昭昭之明；无惛惛之事者，无赫赫之功。行衢道者不至，事两君者不容。目不能两视而明，耳不能两听而聪。螣蛇无足而飞，鼫鼠五技而穷。《诗》曰：“尸鸠在桑，其子七兮；淑人君子，其仪一兮；其仪一兮，心如结兮。”故君子结于一也。</p>
+                </div>
+
+                <button class="c-info-modal_close" aria-label="Close" data-info-modal="close">            
+                    
+
+
+
+
+    <span class="o-icon">
+        <svg class="svg-cross" focusable="false" aria-hidden="true">
+            <use xlink:href="themes/VRpano/static/assets/svgs/sprite.svg#cross"></use>
+        </svg>
+    </span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>                </main>
+
+                                    
+    
+<footer class="c-footer" data-module-footer data-scroll data-scroll-module-progress data-scroll-offset="0%,125%">
+    <div class="c-footer_sticky-area">
+        <div class="c-footer_main">
+            
+
+    
+
+
+
+
+
+<a  class="c-VRpano-logo c-footer_logo" href="" aria-label="VRpano">       
+    <span class="c-VRpano-logo_small" aria-hidden="true">
+        
+
+
+
+
+    <span class="o-icon">
+        <svg class="svg-logo-small" focusable="false" aria-hidden="true">
+            <use xlink:href="themes/VRpano/static/assets/svgs/sprite.svg#logo-small"></use>
+        </svg>
+    </span>
+    </span>         
+
+    <svg class="c-VRpano-logo_wide" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1376 154.97797">
+        <g>
+            <path d="M1361.68994,3.00317c-8.02991,0-14.37,6.52185-14.37,14.29871v.08972c0,7.77679,6.27002,14.20898,14.30005,14.20898,8.04004,0,14.38-6.52179,14.38-14.29871v-.0896c0-7.77692-6.27002-14.20911-14.31006-14.20911ZM1374.32996,17.30188c0,6.99249-5.5199,12.70752-12.72998,12.70752s-12.63-5.64783-12.63-12.64032v-.0896c0-6.99249,5.51001-12.70746,12.71997-12.70746s12.64001,5.64777,12.64001,12.64026v.0896Z" style="stroke-width: 0px;"/>
+            <path d="M1365.21997,19.04999c1.94006-.71716,3.28003-2.26361,3.28003-4.70636v-.08972c0-1.34473-.44995-2.48773-1.27002-3.31689-1.06995-1.05341-2.66003-1.65851-4.70996-1.65851h-6.77002v15.21759h3.37v-4.9082h2.66003l3.23999,4.9082h3.92993l-3.72998-5.44611ZM1365.10999,14.52283c0,1.27747-.92004,2.17395-2.60999,2.17395h-3.38v-4.45996h3.29004c1.66992,0,2.69995.76196,2.69995,2.21881v.0672Z" style="stroke-width: 0px;"/>
+        </g>
+        <path d="M1203.56006,110.58c6.15991,39.153,51.04993,43.38899,70.17993,43.38899,21.39001,0,71.12-4.72899,71.12-48.67799,0-26.2894-23.85999-35.8817-47.20996-41.776-5.13-1.2774-10.25-2.398-15.13-3.4514-19.27002-4.191-34.46997-7.4631-34.46997-17.8846s11.69995-14.4332,22.63-14.4332c6.31995,0,17.85999,1.0085,24.25,7.7097,2.63,2.7566,4.05994,6.1632,4.23999,10.1077l39.48999-6.2305c-5.41003-28.5526-37.97009-38.68276-64.48999-38.68276-33.08008,0-66.46008,13.62636-66.46008,44.03916,0,26.0201,22.93005,35.4555,47.68005,41.7756,4.17993,1.0534,8.34998,1.9947,12.39001,2.936,19.89001,4.5047,36.73999,8.3372,36.73999,20.50629,0,12.17001-14.58997,16.944-28.26001,16.944-20.93005,0-31.44995-7.306-33.01001-22.995l-39.72998,6.701.04004.023Z" style="stroke-width: 0px;"/>
+        <path d="M1034.41003,3.048v83.7977c0,44.4653,23.88,67.9523,69.03992,67.9523,45.15002,0,69.91003-23.86801,69.91003-69.05051V3.048h-39.72998v84.0218c0,21.2242-10.56006,32.9002-29.73999,32.9002-19.17004,0-29.72998-12.371-29.72998-33.9759V3.048h-39.75Z" style="stroke-width: 0px;"/>
+        <path d="M923.65399.00024c-45.30774.00549-80.81702,34.04681-80.81702,77.49976v.42578c0,43.21021,35.31403,77.05219,80.38202,77.05219s80.80103-34.02197,80.80103-77.47797v-.44818C1004.02002,33.84534,968.73975.00574,923.65399.00024ZM964.06799,77.92578c0,24.07019-17.36597,42.24622-40.40302,42.24622h-.02197c-22.79102,0-40.62598-18.73602-40.62598-42.672v-.44818c0-24.07031,17.27698-42.22394,40.20197-42.22394s40.849,18.75873,40.849,42.67212v.42578Z" style="stroke-width: 0px;"/>
+        <polygon points="713.90503 3.048 713.90503 151.974 826.922 151.974 826.922 118.222 753.013 118.222 753.013 3.048 713.927 3.048 713.90503 3.048" style="stroke-width: 0px;"/>
+        <path d="M535.15002,3.048v83.7977c0,44.4653,23.862,67.9523,69.04199,67.9523s69.91199-23.86801,69.91199-69.05051V3.048h-39.73303v84.0218c0,21.2242-10.55798,32.9002-29.73297,32.9002-19.17401,0-29.73297-12.371-29.73297-33.9759V3.048h-39.755Z" style="stroke-width: 0px;"/>
+        <path d="M439.67804,3.04797h-76.87701v148.92603h39.10797v-43.45599h35.604c39.48804,0,64.01904-20.37244,64.01904-53.18329v-.42584c0-31.98157-23.70605-51.8609-61.854-51.8609ZM462.44702,57.28461c0,12.97638-10.13501,21.3808-25.80499,21.3808h-34.73303v-43.38922h34.51001c16.54102,0,26.02802,7.86652,26.02802,21.58252v.4259Z" style="stroke-width: 0px;"/>
+        <path d="M248.914,0h-.02301c-45.31396,0-80.80597,34.04352-80.80597,77.5v.42578c0,43.21021,35.31396,77.05219,80.38196,77.05219s80.82806-34.02197,80.82806-77.47797v-.44818C329.29504,33.8418,293.98199,0,248.914,0ZM289.33899,77.92578c0,24.07019-17.367,42.24622-40.40295,42.24622h-.02203c-22.79102,0-40.62701-18.73602-40.62701-42.672v-.44818c0-24.07031,17.27802-42.22394,40.20203-42.22394s40.84998,18.75873,40.84998,42.67212v.42578Z" style="stroke-width: 0px;"/>
+        <path d="M76.85492,3.04797H0v148.92603h39.086v-43.45599h35.6037c39.4873,0,64.01929-20.37244,64.01929-53.18329v-.42584c0-31.98157-23.70599-51.8609-61.85406-51.8609ZM99.62341,57.28461c0,12.97638-10.13422,21.3808-25.80432,21.3808h-34.73309v-43.38922h34.50989c16.54071,0,26.02753,7.86652,26.02753,21.58252v.4259Z" style="stroke-width: 0px;"/>
+    </svg>
+</a>
+            <nav aria-label="Sitemap" class="c-footer_sitemap || c-sitemap || u-anim-parent" data-scroll data-scroll-repeat>
+                                <div class="c-sitemap_group">
+                    <h3 class="c-sitemap_title || u-mask-anim -parent -i-5">What</h3>
+                    <ul class="c-sitemap_list ">
+                                                                    <li class="c-sitemap_group || u-mask-anim -parent -i-0 ">
+                            <a href="explore?lang=ja" class="c-sitemap_link "  target="_self" >
+                                Explore
+                            </a>
+                        </li>
+                                                                    <li class="c-sitemap_group || u-mask-anim -parent -i-1 ">
+                            <a href="portfolio?lang=ja" class="c-sitemap_link "  target="_self" >
+                                Projects
+                            </a>
+                        </li>
+                                                                    <li class="c-sitemap_group || u-mask-anim -parent -i-2 ">
+                            <a href="disciplines?lang=ja" class="c-sitemap_link "  target="_self" >
+                                Disciplines
+                            </a>
+                        </li>
+                                        </ul>
+                </div>
+                                <div class="c-sitemap_group">
+                    <h3 class="c-sitemap_title || u-mask-anim -parent -i-6">Who</h3>
+                    <ul class="c-sitemap_list ">
+                                                                    <li class="c-sitemap_group || u-mask-anim -parent -i-1 ">
+                            <a href="about?lang=ja" class="c-sitemap_link "  target="_self" >
+                                About
+                            </a>
+                        </li>
+                                                                    <li class="c-sitemap_group || u-mask-anim -parent -i-2 ">
+                            <a href="staff?lang=ja" class="c-sitemap_link "  target="_self" >
+                                Staff
+                            </a>
+                        </li>
+                                                                    <li class="c-sitemap_group || u-mask-anim -parent -i-3 ">
+                            <a href="careers?lang=ja" class="c-sitemap_link "  target="_self" >
+                                Careers
+                            </a>
+                        </li>
+                                        </ul>
+                </div>
+                                <div class="c-sitemap_group">
+                    <h3 class="c-sitemap_title || u-mask-anim -parent -i-7">Impact</h3>
+                    <ul class="c-sitemap_list ">
+                                                                    <li class="c-sitemap_group || u-mask-anim -parent -i-2 ">
+                            <a href="sustainability?lang=ja" class="c-sitemap_link "  target="_self" >
+                                sustainability
+                            </a>
+                        </li>
+                                                                    <li class="c-sitemap_group || u-mask-anim -parent -i-3 ">
+                            <a href="digital-future?lang=ja" class="c-sitemap_link "  target="_self" >
+                                Digital Future
+                            </a>
+                        </li>
+                                                                    <li class="c-sitemap_group || u-mask-anim -parent -i-4 ">
+                            <a href="news?lang=ja" class="c-sitemap_link "  target="_self" >
+                                News
+                            </a>
+                        </li>
+                                                                    <li class="c-sitemap_group || u-mask-anim -parent -i-5 ">
+                            <a href="contact?lang=ja" class="c-sitemap_link "  target="_self" >
+                                Contact
+                            </a>
+                        </li>
+                                        </ul>
+                </div>
+                                <div class="c-sitemap_group">
+                    <h3 class="c-sitemap_title || u-mask-anim -parent -i-8">Social</h3>
+                    <ul class="c-sitemap_list -cols">
+                                                                    <li class="c-sitemap_group || u-mask-anim -parent -i-3 ">
+                            <a href="https://www.linkedin.com/company/VRpano/" class="c-sitemap_link "  target="_blank" >
+                                LinkedIn
+                            </a>
+                        </li>
+                                                                    <li class="c-sitemap_group || u-mask-anim -parent -i-4 ">
+                            <a href="https://www.instagram.com/weareVRpano/" class="c-sitemap_link "  target="_blank" >
+                                Instagram
+                            </a>
+                        </li>
+                                                                    <li class="c-sitemap_group || u-mask-anim -parent -i-5 ">
+                            <a href="https://www.facebook.com/VRpano" class="c-sitemap_link "  target="_blank" >
+                                Facebook
+                            </a>
+                        </li>
+                                                                    <li class="c-sitemap_group || u-mask-anim -parent -i-6 ">
+                            <a href="https://twitter.com/VRpano" class="c-sitemap_link "  target="_blank" >
+                                X
+                            </a>
+                        </li>
+                                        </ul>
+                </div>
+                            </nav>
+
+            <div class="c-footer_legal || c-legal || u-anim-parent" data-scroll data-scroll-repeat>
+                
+                                    <div class="c-legal_col"><a  href="privacy-policy?lang=ja" class="u-mask-anim -parent -i-1">Privacy Policy</a>
+                    </div>
+                                    <div class="c-legal_col"><a  href="terms-conditions?lang=ja" class="u-mask-anim -parent -i-2">Terms of Use</a>
+                    </div>
+                                    <div class="c-legal_col"><a  href="transparency-statement?lang=ja" class="u-mask-anim -parent -i-3">Transparency Statement</a>
+                    </div>
+                                    <div class="c-legal_col"><a  href="#show-cookie-consent" class="u-mask-anim -parent -i-4" data-cc="show-preferencesModal" data-no-swup>Manage Cookies</a>
+                    </div>
+                
+                <div class="c-legal_col -copyright || u-mask-anim -parent -i-4">Copyright © 2025 VRpano</div>
+            </div>
+        </div>
+    </div>
+</footer>
+                            </div>
+
+            
+            
+<div id="search">
+
+
+
+
+
+
+
+<div class="c-panel" data-module-search="" data-lenis-prevent="">
+    <div class="c-panel_backdrop" data-search="close"></div>
+    <div class="c-panel_content">
+                <form action="" class="c-search-panel" data-swup-form data-search="form">
+            <input class="c-search-panel_input" type="text" name="s" placeholder="Search for anything" value="" data-search="input" />
+
+            
+
+
+
+
+
+
+
+<button class="c-button -with-icon" data-search="submit">
+                                        <span class="c-button_icon">↳</span>
+                    
+        <span class="c-button_label">
+            Search
+        </span>
+    </button>
+        </form>
+    
+        <button type="button" class="c-panel_close" aria-label="Close" data-search="close">            
+            
+
+
+
+
+    <span class="o-icon">
+        <svg class="svg-cross" focusable="false" aria-hidden="true">
+            <use xlink:href="themes/VRpano/static/assets/svgs/sprite.svg#cross"></use>
+        </svg>
+    </span>
+        </button>
+    </div>
+</div></div>        </div>
+    </div>
+
+    <div class="c-page-spinner"></div>
+
+    <div class="c-cursor" aria-hidden="true" data-cursor-root data-state="">
+    <div class="c-cursor_state -read">
+        <div class="c-cursor_cta_wrapper">
+            
+
+
+    
+
+
+
+
+<span class="c-button -cursor -with-icon c-cursor_cta">
+                                        <span class="c-button_icon">↳</span>
+                    
+        <span class="c-button_label">
+            View
+        </span>
+    </span>
+        </div>
+    </div>
+</div>
+
+    						<style>
+                            .otgs-development-site-front-end a { color: white; }
+                            .otgs-development-site-front-end .icon {
+                                background: url(plugins/sitepress-multilingual-cms/vendor/otgs/installer//res/img/icon-wpml-info-white.svg) no-repeat;
+                                width: 20px;
+                                height: 20px;
+                                display: inline-block;
+                                position: absolute;
+                                margin-left: -23px;
+                            }
+                            .otgs-development-site-front-end {
+                                background-size: 32px;
+                                padding: 22px 0px;
+                                font-size: 12px;
+                                font-family: -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Oxygen-Sans,Ubuntu,Cantarell,"Helvetica Neue",sans-serif;
+                                line-height: 18px;
+                                text-align: center;
+                                color: white;
+                                background-color: #33879E;
+                            }
+						</style>
+						<div class="otgs-development-site-front-end"><span class="icon"></span>This site is registered on <a href="https://wpml.org/">wpml.org</a> as a development site. Switch to a production site key to <a href="https://wpml.org/faq/how-to-remove-the-this-site-is-registered-on-wpml-org-as-a-development-site-notice/">remove this banner</a>.</div >
+
+        <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-8Y4HWQ8B5H"></script>
+
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('consent', 'default', {
+            'ad_storage': 'denied',
+            'ad_user_data': 'denied',
+            'ad_personalization': 'denied',
+            'analytics_storage': 'denied',
+            'wait_for_update': 500
+        });
+        gtag('js', new Date());
+        gtag('config', 'G-8Y4HWQ8B5H');
+    </script>
+    </body>
+
+<!-- Mirrored from VRpano.com/disciplines/event?lang=ja by HTTrack Website Copier/3.x [XR&CO'2014], Sun, 11 May 2025 12:00:12 GMT -->
+</html>
+
+<!-- WP Optimize page cache - https://getwpo.com - Page not served from cache because: In the settings, caching is disabled for matches for one of the current request&#039;s GET parameters -->
