@@ -192,10 +192,10 @@ mvn spring-boot:run
 
 
 ### Youtube
-[![Youtube视频](https://img.youtube.com/vi/AxsnF5in-Z4/maxresdefault.jpg)](https://www.youtube.com/embed/AxsnF5in-Z4?si=okGlMUCjQRz22q0h)
+[![Youtube视频](https://img.youtube.com/vi/AxsnF5in-Z4/hqdefault.jpg)](https://www.youtube.com/embed/AxsnF5in-Z4?si=okGlMUCjQRz22q0h)
 
 ### Bilibili
-[![Bilibili视频](https://p.bilibili.com/cover/117175817871077.jpg)](https://player.bilibili.com/player.html?isOutside=true&aid=117175817871077&bvid=BV1cH4r6WE2F&cid=41379103458&p=1)
+[![Bilibili视频](https://i0.hdslb.com/bfs/archive/6d1dc53b2b5418271f5374f4ba1a0ecacebda9fc.jpg)](https://player.bilibili.com/player.html?isOutside=true&aid=117175817871077&bvid=BV1cH4r6WE2F&cid=41379103458&p=1)
 
 
 
