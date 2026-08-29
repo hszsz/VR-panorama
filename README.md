@@ -169,15 +169,6 @@ mvn spring-boot:run
 - `/news/**` - 新闻资讯
 - `/upload/**` - 文件上传
 
-## 测试账号
-
-系统初始化了两个测试账号：
-
-| 用户名 | 密码 | 角色 |
-|--------|------|------|
-| admin | 123456 | 管理员 |
-| testuser | 123456 | 普通用户 |
-
 ## 注意事项
 
 1. 首次启动应用时，会自动执行 `schema.sql` 和 `data.sql` 初始化数据库
@@ -195,5 +186,17 @@ mvn spring-boot:run
 - [ ] 添加数据统计分析
 
 ## 许可证
+## 初始用户  
+用户：otto
+密码：12345678
+
+
+### Youtube
+[![Youtube视频](https://img.youtube.com/vi/AxsnF5in-Z4/maxresdefault.jpg)](https://www.youtube.com/embed/AxsnF5in-Z4?si=okGlMUCjQRz22q0h)
+
+### Bilibili
+[![Bilibili视频](https://p.bilibili.com/cover/117175817871077.jpg)](https://player.bilibili.com/player.html?isOutside=true&aid=117175817871077&bvid=BV1cH4r6WE2F&cid=41379103458&p=1)
+
+
 
 MIT License
