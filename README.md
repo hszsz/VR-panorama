@@ -198,7 +198,7 @@ mvn spring-boot:run
 [![Youtube Video](https://picui.ogmua.cn/s1/2026/08/29/6a92a7970c6ff.webp)](https://www.youtube.com/watch?v=vEGob9jBQsI)
 
 ### Bilibili
-[![Bilibili Video](https://i0.hdslb.com/bfs/archive/6d1dc53b2b5418271f5374f4ba1a0ecacebda9fc.jpg)](https://www.bilibili.com/video/BV1cH4r6WE2F)
+[![Bilibili Video](https://picui.ogmua.cn/s1/2026/08/29/6a92a7970c6ff.webp)](https://www.bilibili.com/video/BV1cH4r6WE2F)
 
 
 MIT License
@@ -208,3 +208,4 @@ MIT License
 
 ![支付宝支付](2.png)  
 觉得我收费不合理，自己去咨询‘唐山工业职业技术学院’那个漫游的价格。
+需要联系我![微信](3.png)  
